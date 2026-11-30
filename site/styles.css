@@ -606,3 +606,31 @@ footer a { color: var(--muted); text-decoration: none; }
 .c-reset { fill: none; stroke: #285e8e; stroke-width: 1.5; }
 .svg-ok-ink { font-size: 13px; font-weight: 600; fill: #2f6f47; }
 .svg-bad-ink { font-size: 13px; font-weight: 600; fill: #9a4239; }
+
+/* Interactive localizer figure */
+.fig-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 34px; margin: 0 0 18px; }
+@media (max-width: 720px) { .fig-controls { grid-template-columns: 1fr; } }
+.fig-control label { display: block; font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+.fig-control output { font-weight: 600; font-variant-numeric: tabular-nums; }
+.slider-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); }
+.slider-row input[type="range"] { width: 100%; margin: 0; accent-color: var(--blue); }
+.loc-dot { transition: fill 0.25s ease, fill-opacity 0.25s ease, stroke-opacity 0.25s ease; }
+.loc-dot-imp { fill: #c98a1b; stroke: #9a6a12; stroke-width: 0.8; }
+.loc-dot-acc { fill: #9aa3ad; stroke: #7d8791; stroke-width: 0.8; }
+.loc-dot-rej { fill: #9aa3ad; fill-opacity: 0; stroke: #9aa3ad; stroke-opacity: 0.35; stroke-width: 0.8; }
+.loc-axis { stroke: #495057; stroke-width: 1.2; fill: none; }
+.loc-zero { stroke: #868e96; stroke-width: 1.1; stroke-dasharray: 3 3; fill: none; }
+.loc-curve { fill: #285e8e; fill-opacity: 0.14; stroke: #285e8e; stroke-width: 1.8; }
+.loc-wrong { fill: #b0554c; fill-opacity: 0.45; stroke: none; }
+.loc-mean { stroke: #c98a1b; stroke-width: 1.8; fill: none; }
+.loc-bar-bg { fill: #e9ecef; }
+.loc-bar-imp { fill: #c98a1b; }
+.svg-loc-label { font-size: 12.5px; fill: #3b434c; }
+.svg-loc-value { font-size: 15px; font-weight: 650; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.svg-loc-gold { font-size: 12px; font-weight: 600; fill: #8a5f10; }
+.svg-loc-tick { font-size: 12px; fill: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .loc-dot { transition: none; } }
+@media (max-width: 680px) {
+  #localizer-fig { min-width: 0; }
+  .interactive-figure .svg-scroll-wrap::after { content: none; }
+}

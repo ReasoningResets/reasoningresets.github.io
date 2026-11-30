@@ -26,7 +26,7 @@
   <meta property="og:image" content="https://reasoningresets.github.io/figures/tree_visualization.png">
   <meta name="twitter:card" content="summary_large_image">
   <title>Credit Assignment with Resets in Language Model Reasoning</title>
-  <link rel="stylesheet" href="styles.css?v=1">
+  <link rel="stylesheet" href="styles.css?v=2">
   <script>
     window.MathJax = {
       tex: {
@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="script.js?v=1" defer></script>
+  <script src="script.js?v=2" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -67,7 +67,6 @@
         <nav class="resources" aria-label="Research resources">
           <a href="https://arxiv.org/abs/2605.25507">Paper</a>
           <a href="srpo/">SRPO method and results</a>
-          <a href="https://github.com/Ankur-Samanta/SRPO">Code</a>
           <a href="#citation">BibTeX</a>
         </nav>
       </header>
@@ -178,7 +177,43 @@
           <figcaption id="reset-caption"><span class="figure-number">Uniform outcome reward vs. reset-based sampling.</span> With an outcome reward alone, every step of a trajectory receives the same credit. Resetting to an intermediate state and resampling continuations holds the history fixed, so outcome differences are attributed to the decisions made after the reset.</figcaption>
         </figure>
 
-        <p>Not every reset state is equally informative. We argue that a reset is useful for credit assignment when the reset state admits a strictly better action, that is, when it has significant potential for improvement. The rest of this page makes that statement precise.</p>
+        <p>Not every reset state is equally informative. We argue that a reset is useful for credit assignment when the reset state admits a strictly better action, that is, when it has significant potential for improvement. The next section shows why, and the rest of the page makes the statement precise.</p>
+      </section>
+
+      <section aria-labelledby="intuition">
+        <h2 id="intuition">Why the Reset State Matters</h2>
+        <p>Suppose that only a small share of the states a policy visits are <em>improvable</em>, meaning that a better action exists there. A reset to one of these states can reveal that better action. A reset anywhere else spends rollouts on a state with nothing guaranteed to find. A <em>localizer</em> decides which states are eligible for a reset, and its quality determines how much of the reset budget reaches an improvable state.</p>
+        <p>The figure below shows the effect. Move the first slider from a random reset, which treats every visited state as eligible, to an oracle, which resets only to improvable states.</p>
+
+        <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="localizer-caption">
+          <div class="fig-controls">
+            <div class="fig-control">
+              <label for="loc-quality">Localizer quality</label>
+              <div class="slider-row">
+                <span>Random reset</span>
+                <input type="range" id="loc-quality" min="0" max="100" value="0" step="1" aria-describedby="localizer-caption">
+                <span>Oracle</span>
+              </div>
+            </div>
+            <div class="fig-control">
+              <label for="loc-coverage">Share of visited states that are improvable: <output id="loc-coverage-out" for="loc-coverage">10%</output></label>
+              <div class="slider-row">
+                <span>2%</span>
+                <input type="range" id="loc-coverage" min="2" max="50" value="10" step="1">
+                <span>50%</span>
+              </div>
+            </div>
+          </div>
+          <div class="svg-scroll-wrap">
+          <div class="svg-scroll">
+            <svg class="concept-svg" id="localizer-fig" viewBox="0 0 760 356" role="img" aria-label="Left: a grid of visited states, with improvable states highlighted and the states the localizer rules out faded. Right: the distribution of the advantage estimate under a fixed rollout budget, which moves away from zero as the localizer improves."></svg>
+          </div>
+          </div>
+          <noscript><p>This figure is interactive and needs JavaScript.</p></noscript>
+          <figcaption id="localizer-caption"><span class="figure-number">From random resets to an oracle.</span> Each dot is a visited state. The localizer rules out a growing share of the states that are not improvable, so more resets land where a better action exists. The curve is the advantage estimate obtained from a fixed rollout budget. Its mean is the guaranteed signal, which grows from $\tau p_\pi$ to $\tau$ while the noise stays the same. The readouts follow the bounds in Theorem 1 for a localizer that never misses an improvable state; the noise level is illustrative.</figcaption>
+        </figure>
+
+        <p>Two things change as the localizer improves. The signal that the algorithm must detect becomes larger relative to the noise, so fewer rollouts are needed to detect it: a signal that is ten times smaller takes one hundred times as many rollouts to resolve to the same confidence. And the update is applied where it has an effect, so each iteration is guaranteed more improvement. When improvable states are common, the two ends of the slider are close together. When they are rare, which is the typical case for a long reasoning trajectory with one faulty step, the gap is large.</p>
       </section>
 
       <section aria-labelledby="cpi">
@@ -250,6 +285,7 @@
           $$\frac{(1 - \beta)\,\gamma\,\tau^2\, p_\pi}{16 H R_{\max}},$$
         </div>
         <p>the exact-oracle rate attenuated by precision times recall. CPI-CARO therefore improves on CPI-RR once ${(1 - \beta)\gamma \gtrsim p_\pi}$, and a localizer that accepts states indiscriminately sits exactly at that boundary. Neither $\beta$ nor $p_\nu$ needs to be known to run the method.</p>
+        <p>The slider in the <a href="#intuition">figure above</a> traces one family of such localizers: full recall (${\gamma = 1}$), with the false-discovery rate falling from ${1 - p_\pi}$ for a random reset to $0$ for the oracle.</p>
       </section>
 
       <section aria-labelledby="practice">
