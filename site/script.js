@@ -48,16 +48,16 @@
    * Interactive figures: the reset window (#localizer-fig) and the map of
    * localizers (#localizer-map). Both draw from one shared state.
    *
-   * Model, in units of tau. A share p of visited states is improvable. The
-   * localizer's window misses a share `miss` of them and lets in a share `fa`
-   * of the other (flat) states. Then
-   *   recall      = 1 - miss
-   *   area   A    = p * recall                (guaranteed advantage captured)
-   *   width  W    = A + fa * (1 - p)          (on-policy mass of the window)
-   *   precision   = A / W                     (the signal, as a fraction of tau)
-   * and Theorem 1(b) gives, relative to an exact oracle,
-   *   rollouts    = 1 / precision^2
-   *   improvement = precision * recall  ( = A^2 / W divided by p ).
+   * Model, in the paper's notation and in units of tau. The coverage p_pi is
+   * the on-policy mass of the improvable set. The localizer's accept set S
+   * has recall gamma and also accepts a share `fa` of the states that are
+   * not improvable. Then
+   *   p_nu           = p_pi * gamma + fa * (1 - p_pi)   (mass of the accept set)
+   *   1 - beta       = p_pi * gamma / p_nu              (precision)
+   *   A_nu(pi+)     >= (1 - beta) * tau                 (the signal)
+   * and Theorem 1(b) gives, relative to the exact oracle,
+   *   samples        = 1 / (1 - beta)^2
+   *   improvement    = (1 - beta) * gamma.
    * ------------------------------------------------------------------------ */
   const locFig = document.getElementById('localizer-fig');
   const mapFig = document.getElementById('localizer-map');
@@ -88,6 +88,7 @@
 
     const percent = (x) => {
       const value = 100 * x;
+      if (value < 1e-7) return '0%';
       if (value >= 9.95) return `${Math.round(value)}%`;
       if (value >= 0.095) return `${value.toFixed(1)}%`;
       return value < 0.05 ? '<0.1%' : `${value.toFixed(1)}%`;
@@ -99,46 +100,57 @@
     };
 
     const faInput = document.getElementById('loc-fa');
-    const missInput = document.getElementById('loc-miss');
+    const recallInput = document.getElementById('loc-recall');
     const coverageInputs = Array.from(document.querySelectorAll('[data-loc-coverage]'));
     const outputs = {
       fa: document.getElementById('loc-fa-out'),
-      miss: document.getElementById('loc-miss-out'),
+      recall: document.getElementById('loc-recall-out'),
+      beta: document.getElementById('loc-rd-beta'),
+      gamma: document.getElementById('loc-rd-gamma'),
+      pnu: document.getElementById('loc-rd-pnu'),
+      signal: document.getElementById('loc-rd-signal'),
+      area: document.getElementById('loc-rd-area'),
       coverage: Array.from(document.querySelectorAll('[data-loc-coverage-out]'))
     };
     const syncControls = () => {
-      const ruledOut = Math.round((1 - state.fa) * 100);
-      const missed = Math.round(state.miss * 100);
+      const accepted = Math.round(state.fa * 100);
+      const recallPct = Math.round((1 - state.miss) * 100);
       const coverage = Math.round(state.p * 100);
-      if (faInput) faInput.value = String(ruledOut);
-      if (missInput) missInput.value = String(missed);
+      if (faInput) faInput.value = String(100 - accepted);
+      if (recallInput) recallInput.value = String(recallPct);
       coverageInputs.forEach((input) => { input.value = String(coverage); });
-      if (outputs.fa) outputs.fa.textContent = `${ruledOut}%`;
-      if (outputs.miss) outputs.miss.textContent = `${missed}%`;
+      if (outputs.fa) outputs.fa.textContent = `${accepted}%`;
+      if (outputs.recall) outputs.recall.textContent = `${recallPct}%`;
       outputs.coverage.forEach((node) => { node.textContent = `${coverage}%`; });
+      const { recall, width, precision } = derive();
+      if (outputs.beta) outputs.beta.textContent = percent(1 - precision);
+      if (outputs.gamma) outputs.gamma.textContent = percent(recall);
+      if (outputs.pnu) outputs.pnu.textContent = percent(width);
+      if (outputs.signal) outputs.signal.textContent = precision.toFixed(2);
+      if (outputs.area) outputs.area.textContent = percent(recall);
     };
 
-    /* ---------------- Figure 1: the reset window ---------------- */
+    /* ---------------- Figure 1: the accept set ---------------- */
     let strip = null;
     const buildStrip = () => {
       if (!locFig) return;
       while (locFig.firstChild) locFig.removeChild(locFig.firstChild);
       const small = narrow.matches;
       const L = small
-        ? { vbW: 372, vbH: 812, x0: 30, xw: 330, base: 176, ht: 96,
-            legendY: [240, 258], readX: [0, 0, 0], readY: [288, 312, 336], readInline: true,
-            measure: { x: 0, w: 372, titleY: 380, top: 424, base: 532, readY: 572 },
-            update: { x: 0, w: 372, titleY: 616, top: 660, base: 768, readY: 804 } }
-        : { vbW: 760, vbH: 566, x0: 44, xw: 706, base: 196, ht: 104,
-            legendY: [258, 258], readX: [0, 262, 524], readY: [290, 290, 290], readInline: false,
-            measure: { x: 0, w: 350, titleY: 356, top: 400, base: 508, readY: 552 },
-            update: { x: 410, w: 350, titleY: 356, top: 400, base: 508, readY: 552 } };
+        ? { vbW: 372, vbH: 756, x0: 30, xw: 330, base: 176, ht: 96,
+            legendY: [240, 258, 276],
+            measure: { x: 0, w: 372, titleY: 324, top: 368, base: 476, readY: 516 },
+            update: { x: 0, w: 372, titleY: 560, top: 604, base: 712, readY: 748 } }
+        : { vbW: 760, vbH: 508, x0: 44, xw: 706, base: 196, ht: 104,
+            legendY: [258],
+            measure: { x: 0, w: 350, titleY: 304, top: 348, base: 456, readY: 498 },
+            update: { x: 410, w: 350, titleY: 304, top: 348, base: 456, readY: 498 } };
       locFig.setAttribute('viewBox', `0 0 ${L.vbW} ${L.vbH}`);
 
       // The line of visited states.
-      make('text', { class: 'svg-row-title', x: 0, y: 16 }, locFig, 'Where the gain is');
+      make('text', { class: 'svg-row-title', x: 0, y: 16 }, locFig, 'Where the advantage is');
       make('text', { class: 'svg-row-sub', x: 0, y: 34 }, locFig,
-        small ? 'Visited states, by how often they are visited.' : 'Visited states, laid out by how often they are visited. Height: advantage of the best other action.');
+        small ? 'Visited states, by on-policy probability.' : 'Visited states, laid out by on-policy probability. Height: advantage of the best action.');
       const top = L.base - L.ht;
       const windowBand = make('rect', { class: 'loc-window', y: top - 16, height: L.ht + 22 }, locFig);
       const missed = make('rect', { class: 'loc-area-missed', y: top, height: L.ht }, locFig);
@@ -149,7 +161,7 @@
       make('text', { class: 'svg-loc-tick', x: L.x0 - 8, y: L.base + 4, 'text-anchor': 'end' }, locFig, '0');
       make('path', { class: 'loc-tickline', d: `M${L.x0 - 4} ${top} H${L.x0}` }, locFig);
       const bracket = make('path', { class: 'loc-bracket', d: '' }, locFig);
-      const bracketLabel = make('text', { class: 'svg-loc-blue', y: L.base + 36, 'text-anchor': 'middle' }, locFig, 'window');
+      const bracketLabel = make('text', { class: 'svg-loc-blue', y: L.base + 36, 'text-anchor': 'middle' }, locFig, 'accept set');
 
       // Legend.
       const legend = (x, y, cls, label) => {
@@ -157,34 +169,23 @@
         make('text', { class: 'svg-loc-label', x: x + 20, y }, locFig, label);
       };
       if (small) {
-        legend(0, L.legendY[0], 'loc-area', 'captured');
-        legend(98, L.legendY[0], 'loc-area-missed', 'missed');
-        legend(0, L.legendY[1], 'loc-level', 'average height in the window');
+        legend(0, L.legendY[0], 'loc-area', 'advantage in the accept set');
+        legend(0, L.legendY[1], 'loc-area-missed', 'missed improvable states');
+        legend(0, L.legendY[2], 'loc-level', 'average over the accept set (the signal)');
       } else {
-        legend(0, L.legendY[0], 'loc-area', 'advantage captured by the window');
-        legend(262, L.legendY[0], 'loc-area-missed', 'missed');
-        legend(354, L.legendY[0], 'loc-level', 'average height in the window (the signal)');
+        legend(0, L.legendY[0], 'loc-area', 'advantage in the accept set');
+        legend(232, L.legendY[0], 'loc-area-missed', 'missed improvable states');
+        legend(446, L.legendY[0], 'loc-level', 'average over the accept set (the signal)');
       }
 
-      // Readouts for the two numbers and their ratio.
-      const readout = (i, label) => {
-        make('text', { class: 'svg-loc-label', x: L.readX[i], y: L.readY[i] }, locFig, label);
-        return L.readInline
-          ? make('text', { class: 'svg-loc-value', x: L.vbW, y: L.readY[i], 'text-anchor': 'end' }, locFig, '')
-          : make('text', { class: 'svg-loc-value', x: L.readX[i], y: L.readY[i] + 22 }, locFig, '');
-      };
-      const areaText = readout(0, 'Area captured, A');
-      const widthText = readout(1, 'Window width, W');
-      const signalText = readout(2, 'Signal, A ÷ W');
-
-      // Measure: the estimate of the signal under a fixed rollout budget.
+      // Estimate: the advantage estimate under a fixed sample size.
       const M = L.measure;
       const V_MIN = -0.85;
       const V_MAX = 1.85;
       const SIGMA = 1 / 3; // the oracle's signal sits three standard errors from zero
       const mx = (v) => M.x + ((v - V_MIN) / (V_MAX - V_MIN)) * M.w;
-      make('text', { class: 'svg-row-title', x: M.x, y: M.titleY }, locFig, 'Measure');
-      make('text', { class: 'svg-row-sub', x: M.x, y: M.titleY + 18 }, locFig, 'Estimate of the signal from a fixed rollout budget.');
+      make('text', { class: 'svg-row-title', x: M.x, y: M.titleY }, locFig, 'Estimate');
+      make('text', { class: 'svg-row-sub', x: M.x, y: M.titleY + 18 }, locFig, 'Advantage estimate from a fixed sample size.');
       const wrongArea = make('path', { class: 'loc-wrong', d: '' }, locFig);
       const curve = make('path', { class: 'loc-curve', d: '' }, locFig);
       make('path', { class: 'loc-axis', d: `M${M.x} ${M.base} H${M.x + M.w}` }, locFig);
@@ -193,7 +194,7 @@
       make('text', { class: 'svg-loc-tick', x: mx(0), y: M.base + 19, 'text-anchor': 'middle' }, locFig, '0');
       make('text', { class: 'svg-loc-tick', x: mx(1), y: M.base + 19, 'text-anchor': 'middle' }, locFig, 'τ');
       const meanLine = make('path', { class: 'loc-mean', d: '' }, locFig);
-      make('text', { class: 'svg-loc-label', x: M.x, y: M.readY }, locFig, 'Rollouts needed, relative to an oracle');
+      make('text', { class: 'svg-loc-label', x: M.x, y: M.readY }, locFig, 'Samples needed, relative to the exact oracle');
       const rolloutText = make('text', { class: 'svg-loc-value', x: M.x + M.w, y: M.readY, 'text-anchor': 'end' }, locFig, '');
       const gaussian = (mean, from, to) => {
         const peak = M.base - M.top;
@@ -211,16 +212,16 @@
       const STEP_MAX = 1.08;
       const ux = (x) => U.x + (x / STEP_MAX) * U.w;
       make('text', { class: 'svg-row-title', x: U.x, y: U.titleY }, locFig, 'Update');
-      make('text', { class: 'svg-row-sub', x: U.x, y: U.titleY + 18 }, locFig, small ? 'Improvement against step size.' : 'Guaranteed improvement against step size.');
+      make('text', { class: 'svg-row-sub', x: U.x, y: U.titleY + 18 }, locFig, 'Improvement against step size α.');
       const oracleCurve = make('path', { class: 'loc-ref', d: '' }, locFig);
       const randomCurve = make('path', { class: 'loc-ref', d: '' }, locFig);
-      make('text', { class: 'svg-loc-tick', x: U.x + U.w, y: U.titleY + 18, 'text-anchor': 'end' }, locFig, 'dashed: oracle, random reset');
+      make('text', { class: 'svg-loc-tick', x: U.x + U.w, y: U.titleY + 18, 'text-anchor': 'end' }, locFig, 'dashed: oracle, random');
       const netCurve = make('path', { class: 'loc-net', d: '' }, locFig);
       make('path', { class: 'loc-axis', d: `M${U.x} ${U.top - 6} V${U.base} H${U.x + U.w}` }, locFig);
-      make('text', { class: 'svg-loc-tick', x: U.x + U.w, y: U.base + 19, 'text-anchor': 'end' }, locFig, 'step size');
+      make('text', { class: 'svg-loc-tick', x: U.x + U.w, y: U.base + 19, 'text-anchor': 'end' }, locFig, 'α');
       const peakDrop = make('path', { class: 'loc-zero', d: '' }, locFig);
       const peakDot = make('circle', { class: 'loc-peak', r: 4.5 }, locFig);
-      make('text', { class: 'svg-loc-label', x: U.x, y: U.readY }, locFig, 'Guaranteed improvement, relative to an oracle');
+      make('text', { class: 'svg-loc-label', x: U.x, y: U.readY }, locFig, 'Improvement, relative to the exact oracle');
       const improvementText = make('text', { class: 'svg-loc-value', x: U.x + U.w, y: U.readY, 'text-anchor': 'end' }, locFig, '');
       // net(x) = x * area - x^2 * width, zero again at x = area / width.
       const netPath = (area, width, yScale) => {
@@ -245,9 +246,6 @@
         set(level, { x: xLeft, width: xRight - xLeft, y: L.base - precision * L.ht, height: precision * L.ht });
         bracket.setAttribute('d', `M${xLeft.toFixed(1)} ${L.base + 8} v8 H${xRight.toFixed(1)} v-8`);
         bracketLabel.setAttribute('x', clamp((xLeft + xRight) / 2, L.x0 + 26, L.x0 + L.xw - 26).toFixed(1));
-        areaText.textContent = `${percent(recall)} of the gain`;
-        widthText.textContent = `${percent(width)} of visited states`;
-        signalText.textContent = `${precision.toFixed(2)} τ`;
 
         curve.setAttribute('d', gaussian(precision, V_MIN, V_MAX));
         wrongArea.setAttribute('d', gaussian(precision, V_MIN, 0));
@@ -293,15 +291,15 @@
       make('text', { class: 'svg-loc-tick', x: G.ox, y: G.oy + 17, 'text-anchor': 'middle' }, mapFig, '0');
       make('text', { class: 'svg-loc-tick', x: G.ox + G.size, y: G.oy + 17, 'text-anchor': 'middle' }, mapFig, '1');
       make('text', { class: 'svg-loc-tick', x: G.ox - 8, y: G.oy - G.size + 4, 'text-anchor': 'end' }, mapFig, '1');
-      make('text', { class: 'svg-loc-label', x: G.ox + G.size / 2, y: G.oy + 36, 'text-anchor': 'middle' }, mapFig, 'recall: improvable states found');
+      make('text', { class: 'svg-loc-label', x: G.ox + G.size / 2, y: G.oy + 36, 'text-anchor': 'middle' }, mapFig, 'recall γ');
       make('text', {
         class: 'svg-loc-label', 'text-anchor': 'middle',
         transform: `translate(${G.ox - 30} ${G.oy - G.size / 2}) rotate(-90)`
-      }, mapFig, 'precision: window that is improvable');
+      }, mapFig, 'precision 1 − β');
       make('circle', { class: 'loc-ref-point', cx: px(1), cy: py(1), r: 4 }, mapFig);
-      make('text', { class: 'svg-loc-tick', x: px(1) + 9, y: py(1) + 4 }, mapFig, 'oracle');
+      make('text', { class: 'svg-loc-tick', x: px(1) + 9, y: py(1) + 4 }, mapFig, 'exact oracle');
       const randomPoint = make('circle', { class: 'loc-ref-point', cx: px(1), r: 4 }, mapFig);
-      const randomLabel = make('text', { class: 'svg-loc-tick', x: px(1) + 9 }, mapFig, 'random reset');
+      const randomLabel = make('text', { class: 'svg-loc-tick', x: px(1) + 9 }, mapFig, 'random resets');
       const betterLabel = make('text', { class: 'svg-loc-blue', 'text-anchor': 'middle' }, mapFig, 'more improvement than random resets');
       const handle = make('circle', {
         class: 'loc-handle', r: 8, tabindex: 0, role: 'img',
@@ -314,14 +312,14 @@
       line(62, 'svg-row-title', 'Improvement per iteration');
       const impOracle = line(84, 'svg-loc-label', '');
       const impRandom = line(104, 'svg-loc-label', '');
-      line(144, 'svg-row-title', 'Rollouts needed');
+      line(144, 'svg-row-title', 'Samples needed');
       const rollOracle = line(166, 'svg-loc-label', '');
       const rollRandom = line(186, 'svg-loc-label', '');
 
       map = () => {
         const p = state.p;
         const { recall, precision } = derive();
-        // Lowest precision possible at each recall: every flat state let in.
+        // Lowest precision possible at each recall: every non-improvable state accepted.
         const floor = (r) => (p * r) / (p * r + 1 - p);
         let d = `M${px(0)} ${py(0)}`;
         for (let i = 0; i <= 40; i += 1) d += ` L${px(i / 40).toFixed(1)} ${py(floor(i / 40)).toFixed(1)}`;
@@ -351,11 +349,11 @@
 
         const product = precision * recall;
         prText.textContent = `Precision ${percent(precision)}, recall ${percent(recall)}`;
-        impOracle.textContent = `${percent(product)} of an oracle`;
+        impOracle.textContent = `${percent(product)} of the exact oracle`;
         impRandom.textContent = Math.abs(product / p - 1) < 0.005
           ? 'the same as random resets'
           : `${times(product / p)} random resets`;
-        rollOracle.textContent = `${times(1 / (precision * precision))} an oracle`;
+        rollOracle.textContent = `${times(1 / (precision * precision))} the exact oracle`;
         const versusRandom = (p * p) / (precision * precision);
         rollRandom.textContent = Math.abs(versusRandom - 1) < 0.005
           ? 'the same as random resets'
@@ -421,7 +419,7 @@
       draw();
     }
     faInput?.addEventListener('input', () => { state.fa = 1 - Number(faInput.value) / 100; userActed(); });
-    missInput?.addEventListener('input', () => { state.miss = Number(missInput.value) / 100; userActed(); });
+    recallInput?.addEventListener('input', () => { state.miss = 1 - Number(recallInput.value) / 100; userActed(); });
     coverageInputs.forEach((input) => input.addEventListener('input', () => {
       state.p = Number(input.value) / 100;
       userActed();
@@ -437,8 +435,8 @@
     build();
     narrow.addEventListener?.('change', build);
 
-    // The first time the window figure is seen, tighten the window once:
-    // first rule out flat states, then let it miss some improvable ones.
+    // The first time the figure is seen, tighten the accept set once: first
+    // reject non-improvable states, then let it miss some improvable ones.
     if (locFig && !reducedMotion && 'IntersectionObserver' in window) {
       const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2);
       const sweep = () => {
