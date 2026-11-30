@@ -161,7 +161,21 @@
       make('text', { class: 'svg-loc-tick', x: L.x0 - 8, y: L.base + 4, 'text-anchor': 'end' }, locFig, '0');
       make('path', { class: 'loc-tickline', d: `M${L.x0 - 4} ${top} H${L.x0}` }, locFig);
       const bracket = make('path', { class: 'loc-bracket', d: '' }, locFig);
-      const bracketLabel = make('text', { class: 'svg-loc-blue', y: L.base + 36, 'text-anchor': 'middle' }, locFig, 'accept set');
+      // A symbol with a subscript, as native SVG text.
+      const symbol = (node, base, subscript) => {
+        make('tspan', {}, node, base);
+        make('tspan', { dy: 4, 'font-size': 9.5 }, node, subscript);
+        make('tspan', { dy: -4 }, node, '');
+      };
+      const bracketLabel = make('text', { class: 'svg-loc-blue', y: L.base + 36, 'text-anchor': 'middle' }, locFig, '');
+      make('tspan', {}, bracketLabel, 'accept set, width ');
+      symbol(make('tspan', { 'font-style': 'italic' }, bracketLabel), 'p', 'ν');
+      // Width of the improvable block.
+      const coverageDim = make('path', { class: 'loc-dim', d: '' }, locFig);
+      const coverageLabel = make('text', { class: 'svg-loc-math', y: top - 13, 'text-anchor': 'middle' }, locFig, '');
+      symbol(coverageLabel, 'p', 'π');
+      // Height of the dashed rectangle.
+      const levelLabel = make('text', { class: 'svg-loc-math-blue' }, locFig, '(1 − β) τ');
 
       // Legend.
       const legend = (x, y, cls, label) => {
@@ -245,7 +259,14 @@
         set(windowBand, { x: xLeft, width: xRight - xLeft });
         set(level, { x: xLeft, width: xRight - xLeft, y: L.base - precision * L.ht, height: precision * L.ht });
         bracket.setAttribute('d', `M${xLeft.toFixed(1)} ${L.base + 8} v8 H${xRight.toFixed(1)} v-8`);
-        bracketLabel.setAttribute('x', clamp((xLeft + xRight) / 2, L.x0 + 26, L.x0 + L.xw - 26).toFixed(1));
+        bracketLabel.setAttribute('x', clamp((xLeft + xRight) / 2, L.x0 + 62, L.x0 + L.xw - 62).toFixed(1));
+        coverageDim.setAttribute('d', `M${L.x0} ${top - 10} v4 M${L.x0} ${top - 8} H${xBlock.toFixed(1)} M${xBlock.toFixed(1)} ${top - 10} v4`);
+        coverageLabel.setAttribute('x', Math.max(L.x0 + 8, (L.x0 + xBlock) / 2).toFixed(1));
+        const levelY = L.base - precision * L.ht;
+        const roomRight = xRight + 70 < L.x0 + L.xw;
+        set(levelLabel, roomRight
+          ? { x: (xRight + 8).toFixed(1), y: (levelY + 4).toFixed(1), 'text-anchor': 'start' }
+          : { x: (xRight - 8).toFixed(1), y: (levelY - 7).toFixed(1), 'text-anchor': 'end' });
 
         curve.setAttribute('d', gaussian(precision, V_MIN, V_MAX));
         wrongArea.setAttribute('d', gaussian(precision, V_MIN, 0));

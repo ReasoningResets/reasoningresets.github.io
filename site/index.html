@@ -26,7 +26,7 @@
   <meta property="og:image" content="https://reasoningresets.github.io/figures/tree_visualization.png">
   <meta name="twitter:card" content="summary_large_image">
   <title>Credit Assignment with Resets in Language Model Reasoning</title>
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
   <script>
     window.MathJax = {
       tex: {
@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="script.js?v=4" defer></script>
+  <script src="script.js?v=5" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -182,23 +182,25 @@
 
       <section aria-labelledby="intuition">
         <h2 id="intuition">Why the Reset State Matters</h2>
-        <p>The argument of the paper fits in one picture. Lay out the states that the policy $\pi$ visits along a line, giving each state a width equal to its on-policy probability. Above each state $x$, draw the advantage of the best action there, $\max_y A_h^\pi(x, y)$. Most of the line is low, because the policy already acts well at most states. A small part of it, the <em>$\tau$-improvable</em> states, stands at height $\tau$ or more. The width of that block is the <em>coverage</em> $p_\pi$, and its area, at least $\tau p_\pi$, is what the policy stands to gain.</p>
-        <p>A reset-based method draws its reset states from some set of visited states, its <em>accept set</em> $\mathcal{S}_h$ at each time $h$. Random resets accept every state. A credit-assignment oracle accepts exactly the improvable states. A practical localizer lies in between: it misses some improvable states and falsely accepts some states that are not improvable.</p>
-        <p>Two quantities describe an accept set. Its width is its on-policy mass $p_\nu$. Its average height is the policy advantage $\mathbb{A}_\nu(\pi^+)$ that it delivers, which is the signal. Their product $p_\nu\,\mathbb{A}_\nu(\pi^+)$ is the area that it captures. These quantities enter the two stages of an iteration differently.</p>
+        <p>The argument of the paper fits in one picture. Lay out the states that the policy $\pi$ visits along a line, giving each state a width equal to the probability that $\pi$ visits it. Above each state $x$, draw the largest advantage available there, ${\max_y A_h^\pi(x, y)}$, where the advantage $A_h^\pi(x, y)$ measures how much better it is to take action $y$ at time $h$ than to follow $\pi$. Most of the line is low, because the policy already acts well at most states.</p>
+        <p>Fix a threshold ${\tau > 0}$, and call a state <em>$\tau$-improvable</em> if some action there has advantage at least $\tau$. The improvable states form a block of height $\tau$ or more. Its width is the <em>coverage</em> $p_\pi$, the probability that a visited state is improvable, and its area, at least $\tau p_\pi$, is what the policy stands to gain.</p>
+        <p>A reset-based method draws its reset states from some set of visited states, its <em>accept set</em> $\mathcal{S}_h$ at each time $h$. Random resets accept every state. A credit-assignment oracle accepts exactly the improvable states. A practical localizer lies in between, and two numbers describe its errors. Its <em>recall</em> $\gamma$ is the share of improvable states that it accepts, so ${1 - \gamma}$ of them are missed. Its <em>false-discovery rate</em> $\beta$ is the share of accepted states that are not improvable.</p>
+        <p>In the picture, an accept set has a width and an average height. The width is its mass $p_\nu$, the probability that a visited state is accepted. The average height is $\mathbb{A}_\nu(\pi^+)$, the advantage of the best action averaged over the accept set, which is the signal that the method has to detect. (Here $\pi^+$ is the greedy policy, which plays the best action at every state.) Their product ${p_\nu\,\mathbb{A}_\nu(\pi^+)}$ is the area that the accept set captures. These quantities enter the two stages of an iteration differently.</p>
         <ul class="overview-list">
-          <li><strong>Estimation.</strong> The method spends samples at states in the accept set to estimate advantages. What it must resolve is the signal $\mathbb{A}_\nu(\pi^+)$. Falsely accepted states dilute it to ${(1 - \beta)\tau}$, where $\beta$ is the false-discovery rate, and a smaller signal is harder to separate from sampling noise: halving it takes four times as many samples. Missed improvable states leave it undiluted.</li>
+          <li><strong>Estimation.</strong> The method spends samples at states in the accept set to estimate advantages. What it must resolve is the signal $\mathbb{A}_\nu(\pi^+)$. Falsely accepted states dilute it to ${(1 - \beta)\tau}$, and a smaller signal is harder to separate from sampling noise: halving it takes four times as many samples. Missed improvable states leave it undiluted.</li>
           <li><strong>Update.</strong> The method then changes the policy on the accept set. The benefit of a step grows with the area $p_\nu\,\mathbb{A}_\nu(\pi^+)$, because that is where better actions were found. The cost grows with the width $p_\nu$, because every state at which the policy changes also shifts the states it visits afterwards. The best step size balances the two and yields an improvement proportional to $p_\nu\,\mathbb{A}_\nu(\pi^+)^2$.</li>
         </ul>
 
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="localizer-caption">
           <div class="fig-presets" role="group" aria-label="Presets">
-            <span>Start from</span>
+            <span>Jump to</span>
             <button type="button" id="loc-preset-random">Random resets</button>
             <button type="button" id="loc-preset-oracle">Exact oracle</button>
           </div>
           <div class="fig-controls">
             <div class="fig-control">
               <label for="loc-fa">Non-improvable accepted: <output id="loc-fa-out" for="loc-fa">100%</output></label>
+              <p class="fig-hint">Share of the non-improvable states that the accept set lets in.</p>
               <div class="slider-row">
                 <span>all</span>
                 <input type="range" id="loc-fa" min="0" max="100" value="0" step="1">
@@ -207,6 +209,7 @@
             </div>
             <div class="fig-control">
               <label for="loc-recall">Recall $\gamma$: <output id="loc-recall-out" for="loc-recall">100%</output></label>
+              <p class="fig-hint">Share of the improvable states that the accept set contains.</p>
               <div class="slider-row">
                 <span>5%</span>
                 <input type="range" id="loc-recall" min="5" max="100" value="100" step="1">
@@ -215,6 +218,7 @@
             </div>
             <div class="fig-control">
               <label for="loc-coverage">Coverage $p_\pi$: <output data-loc-coverage-out for="loc-coverage">10%</output></label>
+              <p class="fig-hint">Share of visited states that are improvable.</p>
               <div class="slider-row">
                 <span>2%</span>
                 <input type="range" id="loc-coverage" data-loc-coverage min="2" max="50" value="10" step="1">
@@ -222,12 +226,11 @@
               </div>
             </div>
           </div>
-          <dl class="fig-readouts" aria-live="off">
-            <div><dt>False-discovery rate $\beta$</dt><dd id="loc-rd-beta">90%</dd></div>
-            <div><dt>Recall $\gamma$</dt><dd id="loc-rd-gamma">100%</dd></div>
-            <div><dt>Accept-set mass $p_\nu$</dt><dd id="loc-rd-pnu">100%</dd></div>
-            <div><dt>Signal $(1 - \beta)\,\tau$</dt><dd><span id="loc-rd-signal">0.10</span> $\tau$</dd></div>
-            <div><dt>Area $p_\nu (1 - \beta)\,\tau$</dt><dd><span id="loc-rd-area">100%</span> of $\tau p_\pi$</dd></div>
+<dl class="fig-readouts" aria-live="off">
+            <div><dt>False-discovery rate $\beta$</dt><dd id="loc-rd-beta">90%</dd><dd class="fig-hint">of the accept set is not improvable</dd></div>
+            <div><dt>Accept-set mass $p_\nu$</dt><dd id="loc-rd-pnu">100%</dd><dd class="fig-hint">of visited states are accepted</dd></div>
+            <div><dt>Signal $(1 - \beta)\,\tau$</dt><dd><span id="loc-rd-signal">0.10</span> $\tau$</dd><dd class="fig-hint">average advantage over the accept set</dd></div>
+            <div><dt>Area $p_\nu (1 - \beta)\,\tau$</dt><dd><span id="loc-rd-area">100%</span> of $\tau p_\pi$</dd><dd class="fig-hint">advantage captured, out of what is available</dd></div>
           </dl>
           <div class="svg-scroll-wrap">
           <div class="svg-scroll">
@@ -235,7 +238,7 @@
           </div>
           </div>
           <noscript><p>This figure is interactive and needs JavaScript.</p></noscript>
-          <figcaption id="localizer-caption"><span class="figure-number">The accept set.</span> The improvable states form a block of width $p_\pi$ and height $\tau$. The accept set has mass $p_\nu$ and contains a fraction $\gamma$ of that block, and the dashed rectangle spreads the advantage it contains evenly over it. Its height is the signal ${(1 - \beta)\tau}$. Estimate: the advantage estimate under a fixed sample size, where the shaded tail is the chance of the wrong sign. Update: the improvement guaranteed by one update as a function of its step size $\alpha$. The dashed curves are the exact oracle (tall) and random resets (short). Readouts follow the bounds of Theorem 1; the noise level is illustrative.</figcaption>
+          <figcaption id="localizer-caption"><span class="figure-number">The accept set.</span> The improvable states form a block of width $p_\pi$ and height $\tau$. The accept set has width $p_\nu$ and contains a fraction $\gamma$ of that block. The dashed rectangle spreads the advantage it contains evenly over it, and its height is the signal ${(1 - \beta)\tau}$. Estimate: the advantage estimate under a fixed sample size, where the shaded tail is the chance of the wrong sign. Update: the improvement guaranteed by one update as a function of its step size $\alpha$. The dashed curves are the exact oracle (tall) and random resets (short). Readouts follow the bounds of Theorem 1; the noise level is illustrative.</figcaption>
         </figure>
 
         <p>Random resets and the exact oracle capture the same area, $\tau p_\pi$. They differ only in width, which is $1$ for random resets and $p_\pi$ for the oracle. The oracle’s signal is therefore $\tau$ instead of $\tau p_\pi$, which saves a factor of $1/p_\pi^2$ in samples, and its improvement is larger by a factor of $1/p_\pi$. These are the two factors in Theorem 1 below.</p>
@@ -325,6 +328,7 @@
           <div class="fig-controls single">
             <div class="fig-control">
               <label for="map-coverage">Coverage $p_\pi$: <output data-loc-coverage-out for="map-coverage">10%</output></label>
+              <p class="fig-hint">Share of visited states that are improvable.</p>
               <div class="slider-row">
                 <span>2%</span>
                 <input type="range" id="map-coverage" data-loc-coverage min="2" max="50" value="10" step="1">
