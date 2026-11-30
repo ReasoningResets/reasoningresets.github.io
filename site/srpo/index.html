@@ -3,223 +3,239 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#081c24">
-  <meta name="description" content="Self-Reset Policy Optimization uses model self-localization and counterfactual suffix sampling for targeted credit assignment in language-model reasoning.">
+  <meta name="theme-color" content="#ffffff">
+  <script>
+    (function () {
+      try {
+        var fromUrl = new URLSearchParams(location.search).get('theme');
+        var theme = fromUrl === 'dark' || fromUrl === 'light' ? fromUrl : localStorage.getItem('resets-theme');
+        if (theme !== 'dark' && theme !== 'light') theme = 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        if (theme === 'dark') {
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', '#14181c');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <meta name="description" content="Self-Reset Policy Optimization (SRPO) resets to the prefix before a self-localized error in a failed reasoning trajectory and learns from several resampled continuations.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="SRPO — Self-Reset Policy Optimization">
-  <meta property="og:description" content="Find the first error, reset to the clean prefix, and learn from alternative continuations.">
+  <meta property="og:title" content="Self-Reset Policy Optimization (SRPO)">
+  <meta property="og:description" content="An RLVR post-training method that resets to a self-localized error and learns from resampled continuations, with no step-level supervision.">
   <meta property="og:url" content="https://reasoningresets.github.io/srpo/">
   <meta property="og:image" content="https://reasoningresets.github.io/figures/tree_visualization.png">
   <meta name="twitter:card" content="summary_large_image">
-  <title>SRPO — Self-Reset Policy Optimization</title>
-  <script>document.documentElement.classList.add('js')</script>
-  <link rel="stylesheet" href="../styles.css">
-  <script src="../script.js" defer></script>
+  <title>Self-Reset Policy Optimization (SRPO)</title>
+  <link rel="stylesheet" href="../styles.css?v=1">
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      },
+      output: {
+        scale: 0.98,
+        displayOverflow: 'linebreak',
+        linebreaks: { inline: true, width: '100%' }
+      },
+      svg: { fontCache: 'none', matchFontHeight: false },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'svg']
+      }
+    };
+  </script>
+  <script src="../script.js?v=1" defer></script>
+  <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-
-  <header class="site-header" data-header>
-    <a class="wordmark" href="#top" aria-label="SRPO home">
-      <span class="wordmark-mark" aria-hidden="true">S</span>
-      <span>SRPO</span>
-    </a>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
-      <span></span><span></span><span></span>
-      <span class="sr-only">Open navigation</span>
-    </button>
-    <nav class="site-nav" id="site-nav" aria-label="Main navigation">
-      <a href="#method">Method</a>
-      <a href="#results">Results</a>
-      <a href="#sampling">Sampling</a>
-      <a href="#citation">Citation</a>
-      <a class="nav-github" href="../theory/">Theory <span aria-hidden="true">↗</span></a>
-    </nav>
-  </header>
-
+  <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="Switch to night mode">
+    <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="4"></circle>
+      <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6"></path>
+    </svg>
+    <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M16.8 14.6A6.4 6.4 0 0 1 9.2 6.4 6.6 6.6 0 1 0 16.8 14.6z"></path>
+    </svg>
+  </button>
   <main id="main">
-    <section class="hero" id="top">
-      <div class="hero-grid" aria-hidden="true"></div>
-      <div class="hero-content">
-        <p class="eyebrow reveal">Self-localize · Reset · Resample · Learn</p>
-        <h1 class="reveal">Self-Reset Policy<br><em>Optimization.</em></h1>
-        <p class="hero-deck reveal">
-          SRPO finds the first error in a failed reasoning trace, resets to the clean
-          prefix before it, and learns from several counterfactual continuations.
-        </p>
-        <div class="hero-actions reveal">
-          <a class="button button-primary" href="https://arxiv.org/abs/2605.25507">Read the paper <span aria-hidden="true">↗</span></a>
-          <a class="button button-secondary" href="https://github.com/Ankur-Samanta/SRPO">View the code <span aria-hidden="true">→</span></a>
+    <article>
+      <header class="article-header">
+        <h1>Self-Reset Policy Optimization<span>Method and results from “Credit Assignment with Resets in Language Model Reasoning”</span></h1>
+        <p class="authors">Ankur Samanta<sup>*</sup>, Akshayaa Magesh, Ayush Jain, Youliang Yu, Daniel Jiang,<br class="author-break"> Kavosh Asadi, Kaveh Hassani, Paul Sajda, Jalaj Bhandari, Yonathan Efroni</p>
+        <p class="affiliations">Meta · Columbia University · Meta Superintelligence Labs · Tel Aviv University <span class="contribution"><sup>*</sup>Work done at Meta</span><span class="venue">NeurIPS 2026</span></p>
+        <nav class="resources" aria-label="Research resources">
+          <a href="https://arxiv.org/abs/2605.25507">Paper</a>
+          <a href="../">Theory</a>
+          <a href="https://github.com/Ankur-Samanta/SRPO">Code</a>
+          <a href="#citation">BibTeX</a>
+        </nav>
+      </header>
+
+      <section aria-labelledby="overview">
+        <h2 id="overview">Overview</h2>
+        <ul class="overview-list">
+          <li>Self-Reset Policy Optimization (SRPO) is an RLVR post-training method that uses <em>resets</em> to improve credit assignment. Given a failed reasoning trajectory, the same policy that produced it identifies its first erroneous step, and training resets to the prefix before that step.</li>
+          <li>From the reset state, SRPO samples several continuations and applies the policy gradient <em>only to the resampled suffix tokens</em>. The continuations share their history, so the differences in their rewards assign credit to the steps after the reset.</li>
+          <li>SRPO needs <em>no step-level supervision</em> beyond the outcome reward. It is the practical counterpart of the credit-assignment oracle analyzed on the <a href="../">theory page</a>, where targeting resets at improvable states provably improves on random resets.</li>
+          <li>Trained on one math dataset, SRPO achieves the best result on six of ten reasoning benchmarks for both Qwen2.5-14B and OLMo-3-7B. On LiveCodeBench, it reaches a higher pass rate than GRPO and random resets, and matches their pass rates in two to three times fewer training steps.</li>
+        </ul>
+
+        <figure class="paper-figure" aria-labelledby="srpo-caption">
+          <a class="figure-link" href="../figures/tree_visualization.png"><img src="../figures/tree_visualization.png" width="4168" height="1620" alt="A failed base rollout of six thoughts, with the fourth thought localized as the first error. Four suffix rollouts are resampled from the first three thoughts and receive rewards 1, 0, 1 and 0. The shared prefix is masked out of the gradient."></a>
+          <figcaption id="srpo-caption"><span class="figure-number">SRPO overview.</span> The policy produces an initial rollout that fails. The model self-localizes the first erroneous thought ($\tilde{y}_4$) and resets to the prefix $\tilde{y}_{1:3}$. Several suffix rollouts are sampled from this shared prefix, and group normalization converts their rewards $r_i$ into advantages $\hat{A}_i$. The gradient on the shared prefix is masked out, so the update is concentrated on the suffix tokens.</figcaption>
+        </figure>
+      </section>
+
+      <section aria-labelledby="thoughts">
+        <h2 id="thoughts">Thoughts as the Unit of Credit Assignment</h2>
+        <p>Resetting requires a choice of granularity. Token-level actions are too fine for credit assignment under a sparse reward, while externally imposed segments (fixed-length token blocks, or heuristic cut points) can split a reasoning step in the middle. We instead let the model determine its own step boundaries during generation.</p>
+        <p>We formalize this as a <em>Thought MDP</em>. The initial state $x_0$ is the prompt. At step $h$, the model emits a thought $\tilde{y}_h$, a sequence of tokens that ends at a stop pattern, and the prefix $(x_0, \tilde{y}_{1:h-1})$ fully describes the state. The reward is sparse: it is zero until the final step, where verification of the final answer gives a reward in $[0, 1]$.</p>
+        <p>This choice has two consequences. The thought structure is induced by the prompt alone, so resetting to any prefix and resampling the next thought introduces no distribution shift. And the states worth resetting to are recoverable reasoning errors, not arbitrary token positions, which gives self-localization a meaningful target.</p>
+      </section>
+
+      <section aria-labelledby="rollouts">
+        <h2 id="rollouts">Resetting and Resampling</h2>
+        <p>At each training step, SRPO builds a buffer of two rollout groups per prompt, each of size $G$.</p>
+        <ol class="step-list">
+          <li><strong>Seed.</strong> Sample rollouts from the prompt $x_0$ until the first incorrect one. This failed rollout is the seed, with thoughts $\tilde{y}_1, \dots, \tilde{y}_{H_s}$.</li>
+          <li><strong>Base group.</strong> Collect $G$ on-policy rollouts from $x_0$, as in standard GRPO. The seed is excluded from this group.</li>
+          <li><strong>Reset state.</strong> Choose a reset index $h^*$ and form the reset state ${x^* = (x_0, \tilde{y}_{1:h^*-1})}$.</li>
+          <li><strong>Shared-prefix group.</strong> Sample $G$ rollouts from $x^*$.</li>
+        </ol>
+        <p>The two methods in the paper differ only in how $h^*$ is chosen. Random-Reset Policy Optimization (RRPO) draws it uniformly from the seed’s thoughts. SRPO sets it by <em>self-localization</em>: the policy is shown its own seed as a numbered list of thoughts and returns the index of the first incorrect one. The reset state is then the prefix that the model itself judges to be correct. The localization signal could instead come from a process reward model, step-level environment feedback, or a separate localizer; we use the policy itself to avoid auxiliary supervision. If no incorrect rollout is found, which is rare, the step falls back to standard GRPO on the base group.</p>
+
+        <figure class="paper-figure" aria-labelledby="sampling-caption">
+          <img src="../figures/sampling_strategies.svg" width="1690" height="385" alt="Rollout layouts for GRPO and for three SRPO splits (1×4, 2×4, 1×8), each using eight rollouts per prompt.">
+          <figcaption id="sampling-caption"><span class="figure-number">Sampling strategies under a fixed budget of eight rollouts per prompt.</span> GRPO samples eight independent rollouts. SRPO (1×4) samples four base rollouts and four suffixes from one reset state. The 2×4 and 1×8 splits spend the whole budget on shared-prefix groups.</figcaption>
+        </figure>
+
+        <p>All methods are roughly compute-matched at eight rollouts per prompt. In an ablation across both models, the 1×4 split gives the best result on the majority of benchmarks, so we use it throughout.</p>
+      </section>
+
+      <section aria-labelledby="update">
+        <h2 id="update">Prefix-Masked Policy Update</h2>
+        <p>Each group is reinforced with group-relative advantages. For a group with rewards $r_1, \dots, r_G$, rollout $i$ receives ${\hat{A}_i = (r_i - \mu) / \sigma}$, where $\mu$ and $\sigma$ are the group’s mean and standard deviation. For the base group, this advantage is applied to every token of the rollout, as in GRPO.</p>
+        <p>For the shared-prefix group, the prefix is identical across rollouts and carries no information about why their outcomes differ. We mask it and apply the advantage only to the suffix tokens $y_{i,1}, \dots, y_{i,T_i}$ sampled after the reset:</p>
+        <div class="equation">
+          $$\mathcal{L}_{\mathrm{SP}}(\theta) = -\frac{1}{G} \sum_{i=1}^{G} \frac{1}{T_i} \sum_{t=1}^{T_i} \hat{A}_i \log \pi_\theta\bigl(y_{i,t} \mid x^*, y_{i,\lt t}\bigr).$$
         </div>
-        <p class="authors reveal">
-          Ankur Samanta · Akshayaa Magesh · Ayush Jain · Youliang Yu · Daniel Jiang ·
-          Kavosh Asadi · Kaveh Hassani · Paul Sajda · Jalaj Bhandari · Yonathan Efroni
-        </p>
-      </div>
+        <p>Prefix masking is the parametric analog of applying the policy update only at the reset state. We train without PPO clipping or KL regularization. In a single-seed ablation that keeps the sampling fixed and removes only the mask, masking gives the better result on eight of ten benchmarks for Qwen2.5-14B and on five of ten for OLMo-3-7B.</p>
+      </section>
 
-      <div class="hero-diagram reveal" aria-label="A failed reasoning trace branches at a self-localized reset point">
-        <div class="diagram-label">One trace. One error. Better alternatives.</div>
-        <div class="trace-main">
-          <span class="trace-node complete">01</span><span class="trace-line"></span>
-          <span class="trace-node complete">02</span><span class="trace-line"></span>
-          <span class="trace-node reset">03</span><span class="trace-line failed"></span>
-          <span class="trace-node failed">×</span>
-        </div>
-        <div class="reset-tag">self-localized reset</div>
-        <div class="branches">
-          <div class="branch"><span></span><b>+1</b></div>
-          <div class="branch"><span></span><b>+1</b></div>
-          <div class="branch muted"><span></span><b>0</b></div>
-        </div>
-        <p>Re-enter the improvable state and compare what happens next.</p>
-      </div>
+      <section aria-labelledby="reasoning">
+        <h2 id="reasoning">General Reasoning</h2>
+        <p>We train Qwen2.5-14B-Instruct and OLMo-3-7B-Instruct on 400 problems from NuminaMath-Olympiads for two epochs, and evaluate on ten benchmarks covering math, science, strategic, and commonsense reasoning. We compare against GRPO, two self-correction methods (SCoRe and Critique-GRPO), and two tree-based methods that branch at heuristic or entropy-selected positions (SPO-Tree and TreeRL).</p>
 
-      <div class="hero-metrics reveal" aria-label="Key results">
-        <div><strong>2–3×</strong><span>faster to matching performance</span></div>
-        <div><strong>0</strong><span>external step-level labels</span></div>
-        <div><strong>10</strong><span>benchmarks across reasoning domains</span></div>
-      </div>
-    </section>
-
-    <section class="section method-foundation">
-      <div class="theory-bridge reveal">
-        <div class="bridge-tag">The general principle</div>
-        <div>
-          <h3>SRPO is one realization of credit assignment with resets.</h3>
-          <p>
-            Resetting to an improvable state concentrates learning where a better action
-            exists. The companion theory page derives why targeted resets improve sample
-            complexity and per-iteration progress over random resets.
-          </p>
-          <a class="text-link" href="../theory/">Theory and guarantees <span aria-hidden="true">→</span></a>
-        </div>
-      </div>
-    </section>
-
-    <section class="section method" id="method">
-      <div class="section-heading narrow reveal">
-        <p class="section-number">01 / The method</p>
-        <h2>Reset. Resample. Reassign credit.</h2>
-        <p>
-          After a failed rollout, the same policy identifies its first erroneous thought.
-          SRPO keeps the clean prefix, samples new suffixes from that shared state, and
-          optimizes their relative outcomes.
-        </p>
-      </div>
-
-      <ol class="steps reveal">
-        <li><span>01</span><div><strong>Roll out</strong><p>Generate an initial thought-by-thought solution.</p></div></li>
-        <li><span>02</span><div><strong>Localize</strong><p>Find the first erroneous reasoning step.</p></div></li>
-        <li><span>03</span><div><strong>Reset</strong><p>Return to the clean prefix before that error.</p></div></li>
-        <li><span>04</span><div><strong>Resample</strong><p>Compare suffixes and update only what follows.</p></div></li>
-      </ol>
-
-      <figure class="paper-figure reveal">
-        <img src="../figures/tree_visualization.png" alt="SRPO starts from a failed base rollout, localizes its first error, resets to the preceding clean prefix, and samples several continuations with different rewards." loading="lazy">
-        <figcaption><span>SRPO</span>The shared prefix is masked, so the policy gradient concentrates on the divergent suffixes.</figcaption>
-      </figure>
-
-      <div class="comparison-grid method-details">
-        <article class="comparison-card conventional reveal">
-          <div class="card-label"><span>A</span> Thought MDP</div>
-          <h3>Each action is a complete reasoning step.</h3>
-          <p>The model determines semantically coherent thought boundaries during generation, making every prefix a valid on-policy reset state.</p>
-        </article>
-        <article class="comparison-card srpo reveal">
-          <div class="card-label"><span>B</span> Prefix-masked loss</div>
-          <h3>Credit lands only where continuations differ.</h3>
-          <p>Rewards are normalized within each suffix group, and copied prefix tokens receive no gradient.</p>
-        </article>
-      </div>
-    </section>
-
-    <section class="section results" id="results">
-      <div class="section-heading reveal">
-        <p class="section-number">02 / Results</p>
-        <h2>More precise credit.<br><em>Faster learning.</em></h2>
-      </div>
-
-      <div class="result-grid">
-        <article class="result-card reveal">
-          <div class="result-copy"><span class="result-index">A</span><h3>SRPO converges higher and faster.</h3><p>On LiveCodeBench v6 medium with OLMo-3-7B, SRPO reaches matching pass rates 2–3× faster than GRPO and random resets.</p></div>
-          <img src="../figures/val_curves_lcb_medium.png" alt="Validation curves showing SRPO improving faster and reaching a higher pass rate than GRPO and RRPO on LiveCodeBench." loading="lazy">
-        </article>
-        <article class="result-card reveal">
-          <div class="result-copy"><span class="result-index">B</span><h3>The gradient lands where it should.</h3><p>Prefix masking removes the learning signal from shared history and focuses credit on the suffix where sampled decisions differ.</p></div>
-          <img src="../figures/grad_tree_p2_effective.png" alt="Per-thought gradient signal under an SRPO update, with shared prefix tokens masked." loading="lazy">
-        </article>
-      </div>
-
-      <article class="treerl-result reveal">
-        <div class="treerl-copy">
-          <span class="result-index">C</span>
-          <h3>SRPO remains ahead of matched tree search.</h3>
-          <p>TreeRL uses two initial completions, one entropy-selected branch point per completion, and three continuations from each point—the same eight-terminal-rollout budget. Results are three-seed averages over ten benchmarks.</p>
-        </div>
-        <div class="benchmark-bars" aria-label="Ten-benchmark average comparison between SRPO and TreeRL">
-          <div class="model-comparison">
-            <span class="model-label">Qwen-2.5-14B</span>
-            <div class="bar-row"><span>SRPO</span><i><b style="--score: 86.4%"></b></i><strong>43.2</strong></div>
-            <div class="bar-row muted"><span>TreeRL</span><i><b style="--score: 74%"></b></i><strong>37.0</strong></div>
-            <em>+6.2 points</em>
+        <figure class="paper-figure table-figure" aria-labelledby="table-caption">
+          <figcaption id="table-caption" class="table-caption"><span class="figure-number">General reasoning accuracy (%).</span> Mean over three seeds, with up to 500 test items per benchmark (30 for HMMT). The best value in each column is in bold. Standard deviations are reported in the paper. The last column is the unweighted mean over the ten benchmarks.</figcaption>
+          <p class="table-subhead">Qwen2.5-14B-Instruct</p>
+          <div class="table-scroll">
+            <table class="results-table compact">
+              <thead>
+                <tr><th>Method</th><th>Olympiads</th><th>HMMT</th><th>MATH L5</th><th>StrategyQA</th><th>AceReason</th><th>Chem.</th><th>Bio.</th><th>CSQA</th><th>Materials</th><th>Physics</th><th>Avg.</th></tr>
+              </thead>
+              <tbody>
+                <tr><th>Base</th><td>26.0</td><td>6.7</td><td>51.0</td><td>71.4</td><td>44.2</td><td>23.6</td><td>30.0</td><td>65.8</td><td>30.0</td><td>26.6</td><td>37.5</td></tr>
+                <tr><th>GRPO</th><td>25.0</td><td>5.6</td><td>52.1</td><td>69.5</td><td>45.2</td><td class="best-val">26.5</td><td>30.1</td><td>66.1</td><td>29.4</td><td>26.9</td><td>37.6</td></tr>
+                <tr><th>SCoRe</th><td>25.3</td><td>5.6</td><td>54.1</td><td>72.0</td><td>43.7</td><td>25.0</td><td>30.2</td><td>78.0</td><td>30.9</td><td>29.5</td><td>39.4</td></tr>
+                <tr><th>Critique-GRPO</th><td>24.9</td><td class="best-val">7.8</td><td>51.1</td><td>72.1</td><td>42.5</td><td>22.9</td><td>30.9</td><td>66.8</td><td>29.8</td><td>24.9</td><td>37.4</td></tr>
+                <tr><th>SPO-Tree</th><td>25.1</td><td>4.4</td><td>51.5</td><td>71.7</td><td>43.1</td><td>23.4</td><td>31.4</td><td>66.7</td><td>29.0</td><td>24.5</td><td>37.1</td></tr>
+                <tr><th>TreeRL</th><td class="best-val">26.1</td><td class="best-val">7.8</td><td>53.3</td><td>68.2</td><td class="best-val">46.3</td><td>21.7</td><td>27.6</td><td>72.7</td><td>26.0</td><td>20.7</td><td>37.0</td></tr>
+                <tr><th>RRPO</th><td>25.7</td><td class="best-val">7.8</td><td>52.7</td><td>69.6</td><td>45.7</td><td>25.6</td><td>33.1</td><td>77.7</td><td>37.5</td><td>39.8</td><td>41.5</td></tr>
+                <tr class="ours"><th>SRPO</th><td>25.5</td><td>6.7</td><td class="best-val">55.2</td><td class="best-val">74.9</td><td>46.2</td><td>24.5</td><td class="best-val">33.9</td><td class="best-val">80.6</td><td class="best-val">39.3</td><td class="best-val">45.5</td><td class="best-val">43.2</td></tr>
+              </tbody>
+            </table>
           </div>
-          <div class="model-comparison">
-            <span class="model-label">OLMo-3-7B</span>
-            <div class="bar-row"><span>SRPO</span><i><b style="--score: 94.6%"></b></i><strong>47.3</strong></div>
-            <div class="bar-row muted"><span>TreeRL</span><i><b style="--score: 75.6%"></b></i><strong>37.8</strong></div>
-            <em>+9.5 points</em>
+        </figure>
+        <figure class="paper-figure table-figure" aria-label="General reasoning accuracy for OLMo-3-7B-Instruct">
+          <p class="table-subhead">OLMo-3-7B-Instruct</p>
+          <div class="table-scroll">
+            <table class="results-table compact">
+              <thead>
+                <tr><th>Method</th><th>Olympiads</th><th>HMMT</th><th>MATH L5</th><th>StrategyQA</th><th>AceReason</th><th>Chem.</th><th>Bio.</th><th>CSQA</th><th>Materials</th><th>Physics</th><th>Avg.</th></tr>
+              </thead>
+              <tbody>
+                <tr><th>Base</th><td>23.2</td><td>10.0</td><td>56.8</td><td>55.0</td><td>48.4</td><td>19.8</td><td>25.8</td><td>72.2</td><td>44.6</td><td>45.4</td><td>40.1</td></tr>
+                <tr><th>GRPO</th><td class="best-val">26.6</td><td>11.1</td><td>67.1</td><td>62.0</td><td class="best-val">59.7</td><td>20.7</td><td>26.3</td><td>72.3</td><td>51.3</td><td>42.3</td><td>43.9</td></tr>
+                <tr><th>SCoRe</th><td>17.3</td><td>0.0</td><td>43.4</td><td>60.2</td><td>33.9</td><td>18.9</td><td>29.6</td><td>71.5</td><td>32.6</td><td>29.4</td><td>33.7</td></tr>
+                <tr><th>Critique-GRPO</th><td>21.9</td><td>10.0</td><td>58.5</td><td>53.1</td><td>50.5</td><td>21.4</td><td>26.7</td><td>72.2</td><td>47.0</td><td>46.9</td><td>40.8</td></tr>
+                <tr><th>SPO-Tree</th><td>21.5</td><td>12.2</td><td>57.4</td><td>54.3</td><td>50.2</td><td>20.9</td><td>27.3</td><td>73.8</td><td>47.0</td><td>47.1</td><td>41.2</td></tr>
+                <tr><th>TreeRL</th><td>19.4</td><td>10.0</td><td>38.4</td><td>66.4</td><td>36.4</td><td>22.3</td><td class="best-val">31.1</td><td>67.5</td><td>46.0</td><td>40.1</td><td>37.8</td></tr>
+                <tr><th>RRPO</th><td>26.1</td><td>10.0</td><td>66.2</td><td class="best-val">68.1</td><td>59.0</td><td>20.5</td><td>28.0</td><td>56.9</td><td>37.9</td><td>33.9</td><td>40.7</td></tr>
+                <tr class="ours"><th>SRPO</th><td>24.8</td><td class="best-val">15.6</td><td class="best-val">67.5</td><td>66.6</td><td>59.6</td><td class="best-val">24.7</td><td>28.7</td><td class="best-val">74.8</td><td class="best-val">55.9</td><td class="best-val">54.5</td><td class="best-val">47.3</td></tr>
+              </tbody>
+            </table>
           </div>
-        </div>
-      </article>
+        </figure>
 
-      <article class="wide-result reveal">
-        <div class="wide-result-copy"><span class="result-index">D</span><h3>Precision makes resets pay off.</h3><p>Corrections succeed far more often from a clean prefix. SRPO concentrates resets near the first error, where a new continuation can still recover the answer.</p></div>
-        <div class="wide-result-image"><img src="../figures/combined_4panel_eff5_lcb_medium_fine.png" alt="Analysis of reset locations and correction rates for clean and erroneous prefixes." loading="lazy"></div>
-      </article>
-    </section>
+        <p>SRPO achieves the best result on six of the ten benchmarks for both models, and the highest mean accuracy (43.2 against 37.6 for GRPO on Qwen2.5-14B, and 47.3 against 43.9 on OLMo-3-7B). Training uses NuminaMath-Olympiads alone, so the gains on the other nine benchmarks reflect out-of-distribution generalization. RRPO is comparable to GRPO.</p>
+      </section>
 
-    <section class="section sampling" id="sampling">
-      <div class="section-heading narrow reveal">
-        <p class="section-number">03 / Sampling design</p>
-        <h2>A controlled comparison under the same rollout budget.</h2>
-        <p>SRPO splits eight rollouts into a fresh base group and a reset group. Reset suffixes share the same history, making their outcome differences informative about decisions after the chosen state.</p>
-      </div>
-      <figure class="paper-figure sampling-figure reveal">
-        <img src="../figures/sampling_strategies.svg" alt="Comparison of GRPO, RRPO, and SRPO sampling strategies under a fixed eight-rollout budget." loading="lazy">
-        <figcaption><span>Sampling</span>GRPO, random-reset RRPO, and self-localized SRPO under a fixed eight-rollout budget.</figcaption>
-      </figure>
-    </section>
+      <section aria-labelledby="coding">
+        <h2 id="coding">Coding</h2>
+        <p>We also apply SRPO to LiveCodeBench v6 medium (383 problems) with OLMo-3-7B-Instruct. The per-problem unit tests are split: one subset serves as the training-time verifier, with reward equal to the fraction of tests passed, and the remainder is held out for evaluation. We train for one epoch under the same budget of eight rollouts per prompt.</p>
 
-    <section class="section takeaway">
-      <div class="takeaway-inner reveal">
-        <p class="section-number">The takeaway</p>
-        <blockquote>Find the state where improvement is possible. Resample what follows. Assign credit where decisions change.</blockquote>
-        <a class="text-link" href="https://github.com/Ankur-Samanta/SRPO">Train with SRPO <span aria-hidden="true">↗</span></a>
-      </div>
-    </section>
+        <figure class="paper-figure" aria-labelledby="coding-caption">
+          <div class="figure-pair">
+            <a class="figure-link" href="../figures/val_curves_lcb_medium.png"><img src="../figures/val_curves_lcb_medium.png" width="1605" height="1010" alt="Validation pass rate over 11 training steps for SRPO, RRPO and GRPO. SRPO rises fastest and ends highest."></a>
+            <a class="figure-link" href="../figures/grad_tree_p2_effective.png"><img src="../figures/grad_tree_p2_effective.png" width="4231" height="2054" alt="Per-thought gradient signal for four shared-prefix rollouts with masked prefixes and four base rollouts."></a>
+          </div>
+          <figcaption id="coding-caption"><span class="figure-number">LiveCodeBench results.</span> Left: validation pass rate for OLMo-3-7B-Instruct (mean over three seeds; bands are $\pm 1$ standard error). SRPO converges to a higher pass rate and reaches matching pass rates in two to three times fewer steps than GRPO and RRPO. Right: per-thought mean of the per-token gradient signal for one prompt under one SRPO update, with four shared-prefix rollouts (top) and four base rollouts (bottom). Gray blocks are masked and receive no gradient.</figcaption>
+        </figure>
 
-    <section class="section citation" id="citation">
-      <div class="section-heading narrow reveal"><p class="section-number">04 / Citation</p><h2>Build on this work.</h2><p>If SRPO is useful in your research, please cite the paper.</p></div>
-      <div class="citation-box reveal">
-        <pre><code id="bibtex">@misc{samanta2026credit,
-  title         = {Credit Assignment with Resets in Language Model Reasoning},
-  author        = {Ankur Samanta and Akshayaa Magesh and Ayush Jain and
-                   Youliang Yu and Daniel Jiang and Kavosh Asadi and
-                   Kaveh Hassani and Paul Sajda and Jalaj Bhandari and
-                   Yonathan Efroni},
-  year          = {2026},
-  eprint        = {2605.25507},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.LG}
+        <p>The speedup is measured in training steps. An SRPO step costs more than a GRPO step, about 1.5 times the training wall-clock time, because the seed, the localization call, and the suffixes are generated serially. SRPO reaches GRPO’s final pass rate at about step 4 of 11, which corresponds to roughly 0.55 of GRPO’s training wall-clock time.</p>
+        <p>The right panel shows where each loss assigns credit. Because the mask shortens the span over which a rollout’s advantage is spread, shared-prefix rollouts deliver more gradient signal per token than base rollouts. On prompts where both groups produce a gradient, this holds at 10 of the 11 training steps.</p>
+      </section>
+
+      <section aria-labelledby="localization">
+        <h2 id="localization">Self-Localization Quality</h2>
+        <p>SRPO depends on the model finding its own first error. We audit the trained checkpoint on LiveCodeBench by comparing each self-localized reset step against a reference localization by Claude Opus 4.5, and by measuring how often the four suffix rollouts of each shared-prefix group correct the failure.</p>
+
+        <figure class="paper-figure" aria-labelledby="localization-caption">
+          <a class="figure-link" href="../figures/combined_4panel_eff5_lcb_medium_fine.png"><img src="../figures/combined_4panel_eff5_lcb_medium_fine.png" width="6483" height="1444" alt="Four panels: distribution of reset positions for SRPO and RRPO; deviation of self-localization from the reference; correction rate by deviation; and Pass@4 for clean versus erroneous prefixes."></a>
+          <figcaption id="localization-caption"><span class="figure-number">Self-localization of OLMo-3-7B on LiveCodeBench.</span> (a) Reset positions for SRPO and RRPO, on chains of about 17 thoughts. (b) Deviation of the self-localized step from the Claude Opus 4.5 reference. (c) Correction rate by deviation, with Wilson 95% confidence intervals. (d) Pass@4 of the suffix group for clean and erroneous prefixes.</figcaption>
+        </figure>
+
+        <p>SRPO concentrates its resets in the early-to-middle part of the reasoning chain, while RRPO is approximately uniform. About half of SRPO’s localizations fall at or before the reference failure step, which leaves a clean prefix, and the other half overshoot into the erroneous region. The correction rate drops as the reset moves past the error. Pooled over deviations, clean prefixes yield a correct continuation nearly twice as often as erroneous ones (28.7% against 16.3% Pass@4).</p>
+        <p>Self-localization is therefore an imperfect but effective substitute for the credit-assignment oracle. In a separate Monte Carlo audit, resetting to the prefix before the self-localized step gives a 13.1% mean continuation success rate, against 10.4% for a uniformly random prefix.</p>
+      </section>
+
+      <section aria-labelledby="limitations">
+        <h2 id="limitations">Limitations</h2>
+        <p>SRPO relies on the underlying model for the initial rollouts, for self-localization, and for correction, which appears sufficient at the 7B to 14B scale we evaluate. Within this regime, localization quality is the bottleneck, and training a dedicated localizer is a natural next step. The method also presumes tasks that decompose into multi-step reasoning with clear reset states, and it requires verifiable rewards. See the <a href="https://arxiv.org/abs/2605.25507">paper</a> for the ablations, prompts, and training details, and the <a href="../">theory page</a> for the analysis of why targeted resets help.</p>
+      </section>
+
+      <section class="citation" aria-labelledby="citation">
+        <h2 id="citation">Citation</h2>
+        <div class="cite-box">
+        <button type="button" class="copy-cite" id="copy-cite" aria-label="Copy BibTeX">
+          <svg class="copy-icon copy-icon-copy" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="8" y="8" width="11" height="12" rx="1.5"></rect>
+            <path d="M16 6.5V5.2A1.7 1.7 0 0 0 14.3 3.5H6.2A1.7 1.7 0 0 0 4.5 5.2v9.1A1.7 1.7 0 0 0 6.2 16H8"></path>
+          </svg>
+          <svg class="copy-icon copy-icon-check" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 12.5 9.2 16.5 19 7"></path>
+          </svg>
+        </button>
+        <pre tabindex="0" aria-label="BibTeX citation"><code id="bibtex">@inproceedings{samanta-etal:neurips26,
+  title     = {Credit Assignment with Resets in Language Model Reasoning},
+  author    = {Ankur Samanta and Akshayaa Magesh and Ayush Jain and
+               Youliang Yu and Daniel Jiang and Kavosh Asadi and
+               Kaveh Hassani and Paul Sajda and Jalaj Bhandari and
+               Yonathan Efroni},
+  booktitle = {Advances in Neural Information Processing Systems 39 (NeurIPS-2026)},
+  year      = {2026},
+  url       = {https://arxiv.org/abs/2605.25507}
 }</code></pre>
-        <button class="copy-button" type="button" data-copy aria-label="Copy BibTeX citation"><span data-copy-label>Copy BibTeX</span></button>
-      </div>
-    </section>
-  </main>
+        </div>
+      </section>
 
-  <footer class="site-footer">
-    <div><a class="wordmark footer-mark" href="#top"><span class="wordmark-mark" aria-hidden="true">S</span><span>SRPO</span></a><p>Self-Reset Policy Optimization</p></div>
-    <div class="footer-links"><a href="../theory/">Theory ↗</a><a href="https://arxiv.org/abs/2605.25507">Paper ↗</a><a href="https://github.com/Ankur-Samanta/SRPO">Code ↗</a></div>
-  </footer>
+      <footer>
+        <a href="https://arxiv.org/abs/2605.25507">Credit Assignment with Resets in Language Model Reasoning</a>
+        <a href="../">Theory</a>
+      </footer>
+    </article>
+  </main>
 </body>
 </html>

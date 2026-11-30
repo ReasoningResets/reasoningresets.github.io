@@ -3,191 +3,292 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#081c24">
-  <meta name="description" content="Project page for Credit Assignment with Resets in Language Model Reasoning.">
+  <meta name="theme-color" content="#ffffff">
+  <script>
+    (function () {
+      try {
+        var fromUrl = new URLSearchParams(location.search).get('theme');
+        var theme = fromUrl === 'dark' || fromUrl === 'light' ? fromUrl : localStorage.getItem('resets-theme');
+        if (theme !== 'dark' && theme !== 'light') theme = 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        if (theme === 'dark') {
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', '#14181c');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <meta name="description" content="Resets improve credit assignment in RL post-training of language models. Within Conservative Policy Iteration, a credit-assignment oracle that targets improvable states provably improves on random resets.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Credit Assignment with Resets in Language Model Reasoning">
-  <meta property="og:description" content="Reset-based RL methods resample continuations from intermediate states to improve credit assignment in language-model reasoning.">
+  <meta property="og:description" content="A reset re-enters a previously visited state and resamples a continuation. Targeting resets at improvable states provably improves on random resets.">
   <meta property="og:url" content="https://reasoningresets.github.io/">
   <meta property="og:image" content="https://reasoningresets.github.io/figures/tree_visualization.png">
   <meta name="twitter:card" content="summary_large_image">
-  <title>Credit Assignment with Resets</title>
-  <script>document.documentElement.classList.add('js')</script>
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="home.css">
-  <script src="script.js" defer></script>
+  <title>Credit Assignment with Resets in Language Model Reasoning</title>
+  <link rel="stylesheet" href="styles.css?v=1">
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      },
+      output: {
+        scale: 0.98,
+        displayOverflow: 'linebreak',
+        linebreaks: { inline: true, width: '100%' }
+      },
+      svg: { fontCache: 'none', matchFontHeight: false },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'svg']
+      }
+    };
+  </script>
+  <script src="script.js?v=1" defer></script>
+  <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
-<body class="home-page">
+<body>
   <a class="skip-link" href="#main">Skip to content</a>
-
-  <header class="site-header" data-header>
-    <a class="wordmark" href="#top" aria-label="Credit Assignment with Resets home"><span>Credit Assignment with Resets</span></a>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
-      <span></span><span></span><span></span>
-      <span class="sr-only">Open navigation</span>
-    </button>
-    <nav class="site-nav" id="site-nav" aria-label="Main navigation">
-      <a href="#idea">Motivation</a>
-      <a href="theory/">Theory</a>
-      <a href="explainer/">Experimental explainer</a>
-      <a href="#practice">Practice</a>
-      <a href="#citation">Citation</a>
-      <a class="nav-github" href="srpo/">SRPO method <span aria-hidden="true">↗</span></a>
-    </nav>
-  </header>
-
+  <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="Switch to night mode">
+    <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="4"></circle>
+      <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6"></path>
+    </svg>
+    <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M16.8 14.6A6.4 6.4 0 0 1 9.2 6.4 6.6 6.6 0 1 0 16.8 14.6z"></path>
+    </svg>
+  </button>
   <main id="main">
-    <section class="hero" id="top">
-      <div class="hero-inner">
-        <div class="hero-content">
-        <p class="eyebrow reveal">Project page · arXiv:2605.25507</p>
-        <h1 class="reveal">Credit Assignment<br><em>with Resets</em></h1>
-        <p class="hero-deck reveal">
-          A reset re-enters a previously visited state and resamples what happens next,
-          binding differences in outcome to the decisions made from that state.
-        </p>
-        <div class="hero-actions reveal">
-          <a class="button button-primary" href="https://arxiv.org/abs/2605.25507">
-            Paper <span aria-hidden="true">↗</span>
-          </a>
-          <a class="button button-secondary" href="srpo/">
-            SRPO method and results <span aria-hidden="true">→</span>
-          </a>
-        </div>
-        <p class="authors reveal">
-          Ankur Samanta · Akshayaa Magesh · Ayush Jain · Youliang Yu · Daniel Jiang ·
-          Kavosh Asadi · Kaveh Hassani · Paul Sajda · Jalaj Bhandari · Yonathan Efroni
-        </p>
-        </div>
-      </div>
-    </section>
+    <article>
+      <header class="article-header">
+        <h1>Credit Assignment with Resets<span>in Language Model Reasoning</span></h1>
+        <p class="authors">Ankur Samanta<sup>*</sup>, Akshayaa Magesh, Ayush Jain, Youliang Yu, Daniel Jiang,<br class="author-break"> Kavosh Asadi, Kaveh Hassani, Paul Sajda, Jalaj Bhandari, Yonathan Efroni</p>
+        <p class="affiliations">Meta · Columbia University · Meta Superintelligence Labs · Tel Aviv University <span class="contribution"><sup>*</sup>Work done at Meta</span><span class="venue">NeurIPS 2026</span></p>
+        <nav class="resources" aria-label="Research resources">
+          <a href="https://arxiv.org/abs/2605.25507">Paper</a>
+          <a href="srpo/">SRPO method and results</a>
+          <a href="https://github.com/Ankur-Samanta/SRPO">Code</a>
+          <a href="#citation">BibTeX</a>
+        </nav>
+      </header>
 
-    <section class="section problem" id="idea">
-      <div class="section-heading reveal">
-        <p class="section-number">01 / The problem</p>
-        <h2>Uniform outcome-reward assignment ignores which intermediate steps contributed to success or failure.</h2>
-      </div>
-      <div class="comparison-grid">
-        <article class="comparison-card conventional reveal">
-          <div class="card-label"><span>A</span> Standard RLVR</div>
-          <h3>A single outcome reward is assigned across the trajectory.</h3>
-          <div class="token-strip" aria-hidden="true">
-            <span>correct</span><span>correct</span><span>error</span><span>answer</span>
+      <section aria-labelledby="overview">
+        <h2 id="overview">Overview</h2>
+        <ul class="overview-list">
+          <li>Reinforcement learning with verifiable rewards (RLVR) post-trains language models by assigning a single outcome reward uniformly to every token of a reasoning trajectory. Every step receives <em>identical credit</em>, which obscures the steps that were responsible for the outcome.</li>
+          <li>A <em>reset</em> re-enters a previously visited state and resamples a continuation. Continuations that share a history differ only after the reset state, so differences in their outcomes can be attributed to the decisions made from that state.</li>
+          <li>We analyze where to reset within <em>Conservative Policy Iteration</em> (CPI). A <em>credit-assignment oracle</em> that restricts resets to improvable states reduces sample complexity by a factor of $1/p_\pi^2$ and increases per-iteration improvement by a factor of $1/p_\pi$ relative to random resets, where $p_\pi$ is the on-policy probability of reaching an improvable state.</li>
+          <li><a href="srpo/">Self-Reset Policy Optimization</a> (SRPO) approximates the oracle in practice. The model self-localizes the first erroneous step of a failed trajectory, resets to the prefix before it, and learns from several resampled continuations, with no supervision beyond the outcome reward.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="uniform-credit">
+        <h2 id="uniform-credit">Uniform Outcome Rewards Obscure Credit</h2>
+        <p>In RLVR, a language model generates a multi-step solution and a verifier checks only the final answer. The resulting outcome reward is propagated uniformly across all intermediate steps. On long reasoning tasks, a correct step and the step that derailed the solution therefore receive the same learning signal.</p>
+        <p>Resets give a simple way to separate the two. Because the state of an autoregressive model is a prefix of text, the model can return to any earlier point in a trajectory and generate a new continuation from it. Several continuations from the same reset state form a group that shares its history, and the differences in their outcomes are due to what was generated after the reset.</p>
+
+        <figure class="paper-figure concept-figure" aria-labelledby="reset-caption">
+          <div class="svg-scroll-wrap">
+          <div class="svg-scroll">
+            <svg class="concept-svg" viewBox="0 0 760 300" role="img" aria-label="Top: a single trajectory in which every step receives the same outcome reward. Bottom: three continuations resampled from a shared reset state, with different outcomes.">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M0 1 L9 5 L0 9 z" fill="#495057"></path>
+                </marker>
+                <marker id="arrow-reset" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M0 1 L9 5 L0 9 z" fill="#285e8e"></path>
+                </marker>
+              </defs>
+
+              <text class="svg-row-title" x="0" y="18">Outcome reward only</text>
+              <text class="svg-row-sub" x="0" y="36">one trajectory, one reward</text>
+              <g>
+                <rect class="c-node-soft" x="170" y="6" width="52" height="34" rx="5"></rect>
+                <text class="svg-node-text" x="196" y="28" text-anchor="middle">x</text>
+                <rect class="c-node" x="258" y="6" width="52" height="34" rx="5"></rect>
+                <text class="svg-node-text" x="284" y="28" text-anchor="middle">y₁</text>
+                <rect class="c-node" x="346" y="6" width="52" height="34" rx="5"></rect>
+                <text class="svg-node-text" x="372" y="28" text-anchor="middle">y₂</text>
+                <rect class="c-node" x="434" y="6" width="52" height="34" rx="5"></rect>
+                <text class="svg-node-text" x="460" y="28" text-anchor="middle">y₃</text>
+                <rect class="c-node" x="522" y="6" width="52" height="34" rx="5"></rect>
+                <text class="svg-node-text" x="548" y="28" text-anchor="middle">y₄</text>
+                <rect class="c-node-bad" x="622" y="6" width="96" height="34" rx="5"></rect>
+                <text class="svg-bad-ink" x="670" y="28" text-anchor="middle">incorrect</text>
+                <path class="c-line" d="M222 23 H256" marker-end="url(#arrow)"></path>
+                <path class="c-line" d="M310 23 H344" marker-end="url(#arrow)"></path>
+                <path class="c-line" d="M398 23 H432" marker-end="url(#arrow)"></path>
+                <path class="c-line" d="M486 23 H520" marker-end="url(#arrow)"></path>
+                <path class="c-line" d="M574 23 H620" marker-end="url(#arrow)"></path>
+                <text class="svg-edge-sub" x="284" y="60" text-anchor="middle">r = 0</text>
+                <text class="svg-edge-sub" x="372" y="60" text-anchor="middle">r = 0</text>
+                <text class="svg-edge-sub" x="460" y="60" text-anchor="middle">r = 0</text>
+                <text class="svg-edge-sub" x="548" y="60" text-anchor="middle">r = 0</text>
+                <text class="svg-note-muted" x="416" y="84" text-anchor="middle">Every step receives the same credit.</text>
+              </g>
+
+              <text class="svg-row-title" x="0" y="150">Reset and resample</text>
+              <text class="svg-row-sub" x="0" y="168">shared prefix, several</text>
+              <text class="svg-row-sub" x="0" y="184">continuations</text>
+              <g>
+                <rect class="c-node-soft" x="170" y="184" width="52" height="34" rx="5"></rect>
+                <text class="svg-node-text" x="196" y="206" text-anchor="middle">x</text>
+                <rect class="c-node-soft" x="258" y="184" width="52" height="34" rx="5"></rect>
+                <text class="svg-node-text" x="284" y="206" text-anchor="middle">y₁</text>
+                <rect class="c-node-soft" x="346" y="184" width="52" height="34" rx="5"></rect>
+                <text class="svg-node-text" x="372" y="206" text-anchor="middle">y₂</text>
+                <path class="c-line" d="M222 201 H256" marker-end="url(#arrow)"></path>
+                <path class="c-line" d="M310 201 H344" marker-end="url(#arrow)"></path>
+                <text class="svg-ipi-tag-bl" x="372" y="238" text-anchor="middle">reset state</text>
+
+                <path class="c-reset" d="M398 201 C414 201 414 141 432 141" marker-end="url(#arrow-reset)"></path>
+                <path class="c-reset" d="M398 201 H432" marker-end="url(#arrow-reset)"></path>
+                <path class="c-reset" d="M398 201 C414 201 414 261 432 261" marker-end="url(#arrow-reset)"></path>
+
+                <rect class="c-node" x="434" y="124" width="52" height="34" rx="5"></rect>
+                <text class="svg-node-text" x="460" y="146" text-anchor="middle">y₃</text>
+                <rect class="c-node" x="522" y="124" width="52" height="34" rx="5"></rect>
+                <text class="svg-node-text" x="548" y="146" text-anchor="middle">y₄</text>
+                <rect class="c-node-ok" x="622" y="124" width="96" height="34" rx="5"></rect>
+                <text class="svg-ok-ink" x="670" y="146" text-anchor="middle">correct</text>
+                <path class="c-line" d="M486 141 H520" marker-end="url(#arrow)"></path>
+                <path class="c-line" d="M574 141 H620" marker-end="url(#arrow)"></path>
+
+                <rect class="c-node" x="434" y="184" width="52" height="34" rx="5"></rect>
+                <text class="svg-node-text" x="460" y="206" text-anchor="middle">y₃</text>
+                <rect class="c-node" x="522" y="184" width="52" height="34" rx="5"></rect>
+                <text class="svg-node-text" x="548" y="206" text-anchor="middle">y₄</text>
+                <rect class="c-node-bad" x="622" y="184" width="96" height="34" rx="5"></rect>
+                <text class="svg-bad-ink" x="670" y="206" text-anchor="middle">incorrect</text>
+                <path class="c-line" d="M486 201 H520" marker-end="url(#arrow)"></path>
+                <path class="c-line" d="M574 201 H620" marker-end="url(#arrow)"></path>
+
+                <rect class="c-node" x="434" y="244" width="52" height="34" rx="5"></rect>
+                <text class="svg-node-text" x="460" y="266" text-anchor="middle">y₃</text>
+                <rect class="c-node" x="522" y="244" width="52" height="34" rx="5"></rect>
+                <text class="svg-node-text" x="548" y="266" text-anchor="middle">y₄</text>
+                <rect class="c-node-ok" x="622" y="244" width="96" height="34" rx="5"></rect>
+                <text class="svg-ok-ink" x="670" y="266" text-anchor="middle">correct</text>
+                <path class="c-line" d="M486 261 H520" marker-end="url(#arrow)"></path>
+                <path class="c-line" d="M574 261 H620" marker-end="url(#arrow)"></path>
+              </g>
+            </svg>
           </div>
-          <div class="reward-strip negative" aria-hidden="true">
-            <span>−</span><span>−</span><span>−</span><span>−</span>
           </div>
-          <p>Every token receives the same trajectory-level outcome, regardless of its contribution to that outcome.</p>
-        </article>
-        <article class="comparison-card srpo reveal">
-          <div class="card-label"><span>B</span> Reset-based sampling</div>
-          <h3>Multiple continuations are sampled from a shared reset state.</h3>
-          <div class="token-strip" aria-hidden="true">
-            <span class="masked">fixed</span><span class="masked">fixed</span><span>reset</span><span>varied</span>
+          <figcaption id="reset-caption"><span class="figure-number">Uniform outcome reward vs. reset-based sampling.</span> With an outcome reward alone, every step of a trajectory receives the same credit. Resetting to an intermediate state and resampling continuations holds the history fixed, so outcome differences are attributed to the decisions made after the reset.</figcaption>
+        </figure>
+
+        <p>Not every reset state is equally informative. We argue that a reset is useful for credit assignment when the reset state admits a strictly better action, that is, when it has significant potential for improvement. The rest of this page makes that statement precise.</p>
+      </section>
+
+      <section aria-labelledby="cpi">
+        <h2 id="cpi">Conservative Policy Iteration with Random Resets</h2>
+        <p>We work in a finite-horizon MDP with horizon $H$, states $x$, actions $y \in \mathcal{Y}$, and rewards in $[0, R_{\max}]$. For a policy $\pi$, let $d_\pi^h$ denote its state distribution at time $h$, and let ${A_h^\pi(x, y) = Q_h^\pi(x, y) - V_h^\pi(x)}$ denote its advantage function.</p>
+        <p><em>Conservative Policy Iteration</em> (Kakade &amp; Langford, 2002) is a foundational algorithm for approximate policy improvement, and its framework underlies TRPO, PPO, and GRPO. CPI improves $\pi$ by random-reset sampling: it draws a state ${x \sim d_\pi^h}$ at a uniformly random time $h$, takes a uniformly random action $y$, and rolls out $\pi$ to the horizon to obtain an unbiased estimate of $Q_h^\pi(x, y)$. Fitting these estimates yields a greedy policy $\pi^+$, and the policy is updated by the conservative mixture</p>
+        <div class="equation">
+          $$\pi_\alpha = (1 - \alpha)\,\pi + \alpha\,\pi^+.$$
+        </div>
+        <p>We refer to this procedure as CPI with random resets (CPI-RR). For a suitable step size $\alpha$, it guarantees monotone improvement at a rate governed by the <em>policy advantage</em> $\mathbb{A}_{\pi,\mu}(\pi^+)$, the expected advantage of $\pi^+$ over $\pi$ under on-policy visitation.</p>
+        <p>The policy advantage is dominated by the states where $\pi$ admits a strictly better action. Random-reset sampling draws from the full on-policy distribution, so it dilutes this signal with states that have little to offer.</p>
+      </section>
+
+      <section aria-labelledby="oracle">
+        <h2 id="oracle">A Credit-Assignment Oracle</h2>
+        <p>Fix a threshold ${\tau > 0}$. The <em>$\tau$-improvable set</em> at time $h$ contains the states at which some action has advantage at least $\tau$:</p>
+        <div class="equation">
+          $$\mathcal{G}_{h,\tau} = \bigl\{x : \max_{y \in \mathcal{Y}} A_h^\pi(x, y) \ge \tau \bigr\}.$$
+        </div>
+        <p>The <em>coverage</em> $p_\pi$ is the time-averaged on-policy probability of reaching the improvable set. A <em>credit-assignment oracle</em> is a membership test for this set, ${\mathcal{O}(x, h) = \mathbb{1}\{x \in \mathcal{G}_{h,\tau}\}}$, and the corresponding <em>credit sampler</em> returns on-policy states conditioned on membership. It can be implemented by rejection sampling: $n$ accepted samples cost about $n / p_\pi$ cheap oracle queries, and the expensive $Q$-rollouts run only on accepted states.</p>
+        <p>CPI with a credit-assignment reset oracle (CPI-CARO) differs from CPI-RR in three steps. It draws reset states from the credit sampler, it halves the step size, and it applies the conservative update only on the improvable set. The reason this helps is visible in the estimation target. A policy that plays $\pi^+$ on the improvable set and $\pi$ elsewhere has policy advantage at least $\tau p_\pi$, which is the quantity random-reset sampling must estimate. The credit sampler instead estimates the advantage conditional on the improvable set, which is at least $\tau$.</p>
+
+        <div class="observation-box" role="note" aria-label="Theorem 1: sample complexity and per-iteration improvement">
+          <p><span class="observation-head"><strong>Theorem 1</strong> (Sample complexity and per-iteration improvement, exact oracle).</span> Assume a finite, realizable function class $\mathcal{F}$ and rewards in $[0, R_{\max}]$, and let ${N_0 = C\,|\mathcal{Y}|\,H^2 R_{\max}^2 \log(2|\mathcal{F}|/\delta)}$ for a constant $C$. With probability at least ${1 - \delta}$, the returned policy $\pi_{\hat\alpha}$ satisfies the following.</p>
+          <p>(a) CPI-RR. With sample size ${n \ge N_0 / (\tau^2 p_\pi^2)}$,</p>
+          <div class="equation observation-eq">
+            $$J(\pi_{\hat\alpha}) - J(\pi) \;\ge\; \frac{\tau^2 p_\pi^2}{8 H R_{\max}}.$$
           </div>
-          <div class="reward-strip positive" aria-hidden="true">
-            <span>·</span><span>·</span><span>+</span><span>+</span>
+          <p>(b) CPI-CARO. With sample size ${n \ge N_0 / \tau^2}$,</p>
+          <div class="equation observation-eq">
+            $$J(\pi_{\hat\alpha}) - J(\pi) \;\ge\; \frac{\tau^2 p_\pi}{16 H R_{\max}}.$$
           </div>
-          <p>Shared history is held fixed; outcome differences arise from decisions after the reset.</p>
-        </article>
-      </div>
-    </section>
-
-    <section class="section theory" id="theory">
-      <div class="section-heading reveal">
-        <p class="section-number">02 / The theory</p>
-        <h2>Targeted resets concentrate policy-advantage signal.</h2>
-        <p>
-          We extend Conservative Policy Iteration with a credit-assignment oracle that targets
-          <var>τ</var>-improvable states. Relative to random-reset CPI, the oracle reduces
-          sample complexity and increases guaranteed per-iteration improvement.
-        </p>
-      </div>
-
-      <div class="theory-overview reveal">
-        <div>
-          <p class="card-label"><span>𝒢</span> Credit-assignment oracle</p>
-          <h3>The oracle conditions reset sampling on states that admit an action with advantage at least <var>τ</var>.</h3>
-          <p>
-            The quantity <var>p</var><sub>π</sub> is the on-policy probability of reaching
-            the improvable set. Conditioning on this set changes the guaranteed advantage
-            from <var>τp</var><sub>π</sub> to <var>τ</var>.
-          </p>
         </div>
-        <div class="factor-pair">
-            <div><span>Sample complexity</span><strong>1 / p<sub>π</sub><sup>2</sup></strong></div>
-            <div><span>Per-iteration improvement</span><strong>1 / p<sub>π</sub></strong></div>
+
+        <figure class="paper-figure table-figure" aria-labelledby="rates-caption">
+          <figcaption id="rates-caption" class="table-caption"><span class="figure-number">Rates for CPI-RR and CPI-CARO.</span> The oracle saves a factor of $p_\pi^2$ in sample complexity and gains a factor of $1/p_\pi$ in per-iteration improvement. Stated for an exact oracle, in the regime where the advantage of $\pi^+$ outside the improvable set is negligible.</figcaption>
+          <div class="table-scroll">
+            <table class="results-table">
+              <thead>
+                <tr><th>Algorithm</th><th>Reset states</th><th>Samples</th><th>Per-iteration improvement</th></tr>
+              </thead>
+              <tbody>
+                <tr><th>CPI-RR</th><td>on-policy</td><td>$\tilde{O}\!\left(\dfrac{|\mathcal{Y}|\,H^2 R_{\max}^2}{\tau^2 p_\pi^2}\right)$</td><td>$\Omega\!\left(\dfrac{\tau^2 p_\pi^2}{H R_{\max}}\right)$</td></tr>
+                <tr class="ours"><th>CPI-CARO</th><td>improvable set</td><td>$\tilde{O}\!\left(\dfrac{|\mathcal{Y}|\,H^2 R_{\max}^2}{\tau^2}\right)$</td><td>$\Omega\!\left(\dfrac{\tau^2 p_\pi}{H R_{\max}}\right)$</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </figure>
+
+        <p>The gain is largest when $p_\pi$ is small. That is the regime in which improvable states are rarely visited and CPI-RR spends most of its budget on states without signal.</p>
+      </section>
+
+      <section aria-labelledby="mechanism">
+        <h2 id="mechanism">Where the Improvement Comes From</h2>
+        <p>The two factors in Theorem 1 come from two separate effects.</p>
+        <p><strong>A larger estimation target.</strong> Both algorithms choose their step size from an estimate of the advantage they can guarantee, and that estimate sharpens only as $1/\sqrt{n}$. Without the oracle, the only lower bound available from $\tau$ and $p_\pi$ is $\tau p_\pi$. With it, the target is the conditional advantage, which is at least $\tau$. Resolving a target that is $1/p_\pi$ times larger to the same relative precision takes $1/p_\pi^2$ times fewer samples. A matching lower bound in the paper shows that the $1/p_\pi^2$ factor is tight for CPI-RR, so the saving is a property of the algorithm and not of the analysis.</p>
+        <p><strong>A larger step.</strong> The classical CPI bound charges every state for the distribution shift caused by the update. When the update changes the policy only on the improvable set, a credit-aware version of the simulation lemma shrinks that penalty by a factor of $p_\pi$. This permits a step size that is $1/p_\pi$ times larger, which yields $1/p_\pi$ times more improvement per iteration.</p>
+      </section>
+
+      <section aria-labelledby="approximate">
+        <h2 id="approximate">Approximate Credit Samplers</h2>
+        <p>Exact oracle access is an idealization. A practical localizer identifies improvable states only imperfectly, so it conditions on some set of states $\mathcal{S}_h$ that need not equal $\mathcal{G}_{h,\tau}$. We characterize such an <em>approximate credit sampler</em> $\nu$ by two quantities: the on-policy mass $p_\nu$ of the states it accepts, and its false-discovery rate $\beta$, the probability that a returned state is not $\tau$-improvable.</p>
+        <p>Theorem 1 covers this case directly. Run with $\nu$, CPI-CARO needs ${n \ge N_0 / \bigl((1 - \beta)^2 \tau^2\bigr)}$ samples and guarantees</p>
+        <div class="equation">
+          $$J(\pi_{\hat\alpha}) - J(\pi) \;\ge\; \frac{(1 - \beta)^2\, \tau^2\, p_\nu}{16 H R_{\max}}.$$
         </div>
-      </div>
-
-      <div class="section-actions reveal">
-        <a class="button button-dark" href="theory/">Theory and guarantees <span aria-hidden="true">→</span></a>
-        <a class="button button-outline" href="explainer/">Experimental explainer <span aria-hidden="true">→</span></a>
-      </div>
-    </section>
-
-    <section class="section method" id="practice">
-      <div class="section-heading narrow reveal">
-        <p class="section-number">03 / Practical localization</p>
-        <h2>A practical method requires a localizer for improvable states.</h2>
-        <p>
-          The theory asks us to target <em>improvable states</em>: states where the policy admits
-          a strictly better action. Exact credit-assignment oracle access is an idealization.
-          In practice, a localizer identifies improvable states only imperfectly, producing an
-          approximate credit sampler. False discoveries dilute the signal, while missed
-          improvable states shrink the mass on which the update applies.
-        </p>
-      </div>
-      <div class="theory-bridge reveal">
-        <div class="bridge-tag">Example: SRPO</div>
-        <div>
-          <h3>SRPO uses explicit self-localization in place of the credit-assignment oracle.</h3>
-          <p>
-            In the RLVR setting, self-localization of the first erroneous step stands in for the
-            credit-assignment oracle. Given a failed reasoning trajectory, the same policy that
-            generated it is prompted to analyze its own trace. The reset state is the
-            self-determined, verified-correct prefix preceding that error. The localization
-            signal could instead come from a process reward model, step-level environment
-            feedback, or a separate localizer.
-          </p>
-          <a class="text-link" href="srpo/">SRPO method and results <span aria-hidden="true">→</span></a>
+        <p>The localizer’s two error modes act on different parts of this bound. Falsely accepted states dilute the signal from $\tau$ to ${(1 - \beta)\tau}$, and this is the only effect that reaches the sample complexity. Missed improvable states leave the signal undiluted and instead shrink the mass on which the update applies. Writing $\gamma$ for the localizer’s recall, we have ${p_\nu (1 - \beta) = p_\pi \gamma}$, so the guaranteed improvement is</p>
+        <div class="equation">
+          $$\frac{(1 - \beta)\,\gamma\,\tau^2\, p_\pi}{16 H R_{\max}},$$
         </div>
-      </div>
-    </section>
+        <p>the exact-oracle rate attenuated by precision times recall. CPI-CARO therefore improves on CPI-RR once ${(1 - \beta)\gamma \gtrsim p_\pi}$, and a localizer that accepts states indiscriminately sits exactly at that boundary. Neither $\beta$ nor $p_\nu$ needs to be known to run the method.</p>
+      </section>
 
-    <section class="section citation" id="citation">
-      <div class="section-heading narrow reveal">
-        <p class="section-number">04 / Citation</p>
-        <h2>BibTeX</h2>
-      </div>
-      <div class="citation-box reveal">
-        <pre><code id="bibtex">@misc{samanta2026credit,
-  title         = {Credit Assignment with Resets in Language Model Reasoning},
-  author        = {Ankur Samanta and Akshayaa Magesh and Ayush Jain and
-                   Youliang Yu and Daniel Jiang and Kavosh Asadi and
-                   Kaveh Hassani and Paul Sajda and Jalaj Bhandari and
-                   Yonathan Efroni},
-  year          = {2026},
-  eprint        = {2605.25507},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.LG}
+      <section aria-labelledby="practice">
+        <h2 id="practice">From Theory to Practice</h2>
+        <p>The paper realizes both CPI variants for language model post-training, at the level of reasoning steps (thoughts). Random-Reset Policy Optimization (RRPO) corresponds to CPI-RR: it resets to a uniformly random step of a failed trajectory. <a href="srpo/">Self-Reset Policy Optimization</a> (SRPO) corresponds to CPI-CARO, with self-localization of the first erroneous step standing in for the credit-assignment oracle. In both methods, the policy gradient is applied only to the resampled suffix tokens.</p>
+        <p>In our experiments, SRPO outperforms GRPO and RRPO across math, science, strategic, commonsense, and coding benchmarks. Self-localization is an imperfect oracle, and its quality matters: resets from a clean prefix lead to a correct continuation nearly twice as often as resets from a prefix that already contains the error. The <a href="srpo/">SRPO page</a> describes the method and these results.</p>
+        <p>The theory has a clear limit. Theorem 1 establishes the improvement for a single CPI step, as in the original analysis of CPI. The approximate-sampler result characterizes localizer quality at that step, and it does not establish convergence when the policy and the localizer change together. See the <a href="https://arxiv.org/abs/2605.25507">paper</a> for proofs, the tightness construction, and the sampler implementation.</p>
+      </section>
+
+      <section class="citation" aria-labelledby="citation">
+        <h2 id="citation">Citation</h2>
+        <div class="cite-box">
+        <button type="button" class="copy-cite" id="copy-cite" aria-label="Copy BibTeX">
+          <svg class="copy-icon copy-icon-copy" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="8" y="8" width="11" height="12" rx="1.5"></rect>
+            <path d="M16 6.5V5.2A1.7 1.7 0 0 0 14.3 3.5H6.2A1.7 1.7 0 0 0 4.5 5.2v9.1A1.7 1.7 0 0 0 6.2 16H8"></path>
+          </svg>
+          <svg class="copy-icon copy-icon-check" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 12.5 9.2 16.5 19 7"></path>
+          </svg>
+        </button>
+        <pre tabindex="0" aria-label="BibTeX citation"><code id="bibtex">@inproceedings{samanta-etal:neurips26,
+  title     = {Credit Assignment with Resets in Language Model Reasoning},
+  author    = {Ankur Samanta and Akshayaa Magesh and Ayush Jain and
+               Youliang Yu and Daniel Jiang and Kavosh Asadi and
+               Kaveh Hassani and Paul Sajda and Jalaj Bhandari and
+               Yonathan Efroni},
+  booktitle = {Advances in Neural Information Processing Systems 39 (NeurIPS-2026)},
+  year      = {2026},
+  url       = {https://arxiv.org/abs/2605.25507}
 }</code></pre>
-        <button class="copy-button" type="button" data-copy aria-label="Copy BibTeX citation"><span data-copy-label>Copy BibTeX</span></button>
-      </div>
-    </section>
-  </main>
+        </div>
+      </section>
 
-  <footer class="site-footer">
-    <div>
-      <a class="wordmark footer-mark" href="#top"><span>Credit Assignment with Resets</span></a>
-      <p>Credit Assignment with Resets in Language Model Reasoning</p>
-    </div>
-    <div class="footer-links">
-      <a href="theory/">Theory</a>
-      <a href="explainer/">Experimental explainer</a>
-      <a href="https://arxiv.org/abs/2605.25507">Paper ↗</a>
-      <a href="srpo/">SRPO ↗</a>
-    </div>
-  </footer>
+      <footer>
+        <a href="https://arxiv.org/abs/2605.25507">Credit Assignment with Resets in Language Model Reasoning</a>
+        <a href="srpo/">SRPO method and results</a>
+      </footer>
+    </article>
+  </main>
 </body>
 </html>

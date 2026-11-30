@@ -1,57 +1,46 @@
-const header = document.querySelector('[data-header]');
-const navToggle = document.querySelector('.nav-toggle');
-const nav = document.querySelector('#site-nav');
+(() => {
+  'use strict';
 
-function updateHeader() {
-  header?.classList.toggle('scrolled', window.scrollY > 24);
-}
-
-updateHeader();
-window.addEventListener('scroll', updateHeader, { passive: true });
-
-navToggle?.addEventListener('click', () => {
-  const isOpen = nav.classList.toggle('open');
-  navToggle.setAttribute('aria-expanded', String(isOpen));
-});
-
-nav?.querySelectorAll('a').forEach((link) => {
-  link.addEventListener('click', () => {
-    nav.classList.remove('open');
-    navToggle?.setAttribute('aria-expanded', 'false');
+  const themeRoot = document.documentElement;
+  const themeToggle = document.getElementById('theme-toggle');
+  const applyTheme = (theme) => {
+    const dark = theme === 'dark';
+    themeRoot.dataset.theme = dark ? 'dark' : 'light';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#14181c' : '#ffffff');
+    if (!themeToggle) return;
+    themeToggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    themeToggle.setAttribute('aria-label', dark ? 'Switch to day mode' : 'Switch to night mode');
+  };
+  applyTheme(themeRoot.dataset.theme === 'dark' ? 'dark' : 'light');
+  themeToggle?.addEventListener('click', () => {
+    const next = themeRoot.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('resets-theme', next); } catch (e) {}
+    applyTheme(next);
   });
-});
 
-const revealObserver = 'IntersectionObserver' in window
-  ? new IntersectionObserver((entries, observer) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('visible');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.1, rootMargin: '0px 0px -40px' })
-  : null;
-
-document.querySelectorAll('.reveal').forEach((element) => {
-  if (revealObserver) revealObserver.observe(element);
-  else element.classList.add('visible');
-});
-
-const copyButton = document.querySelector('[data-copy]');
-const copyLabel = document.querySelector('[data-copy-label]');
-const bibtex = document.querySelector('#bibtex');
-
-copyButton?.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(bibtex.textContent.trim());
-    copyLabel.textContent = 'Copied';
-    window.setTimeout(() => { copyLabel.textContent = 'Copy BibTeX'; }, 1800);
-  } catch {
-    const selection = window.getSelection();
-    const range = document.createRange();
-    range.selectNodeContents(bibtex);
-    selection.removeAllRanges();
-    selection.addRange(range);
-    copyLabel.textContent = 'Select & copy';
-  }
-});
+  const copyCite = document.getElementById('copy-cite');
+  const bibtex = document.getElementById('bibtex');
+  copyCite?.addEventListener('click', async () => {
+    const text = bibtex?.textContent || '';
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.left = '-9999px';
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+    }
+    copyCite.classList.add('copied');
+    copyCite.setAttribute('aria-label', 'Copied BibTeX');
+    window.setTimeout(() => {
+      copyCite.classList.remove('copied');
+      copyCite.setAttribute('aria-label', 'Copy BibTeX');
+    }, 1600);
+  });
+})();
