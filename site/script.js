@@ -520,6 +520,16 @@
     };
     const narrow = window.matchMedia('(max-width: 680px)');
     let selected = ERROR_AT;
+    // Accept sets: the states a method is willing to reset to.
+    const acceptSets = {
+      random: { states: [1, 2, 3, 4, 5, 6], text: 'Random resets accept all six states. One of them is improvable, so one sample in six is drawn where it is informative.' },
+      oracle: { states: [4], text: 'The exact oracle accepts the improvable state and nothing else: its accept set is the improvable set. Every sample is drawn where it is informative.' },
+      localizer: { states: [4, 5], text: 'This localizer accepts the improvable state and, falsely, the state after it. Half of its samples are drawn where they are informative.' }
+    };
+    let accept = 'random';
+    const acceptButtons = Array.from(document.querySelectorAll('[data-traj-accept]'));
+    const acceptText = document.getElementById('traj-accept-text');
+    let showAccept = () => {};
     let select = () => {};
 
     const build = () => {
@@ -573,6 +583,19 @@
 
       // Resampled continuations, redrawn on every selection.
       const suffixes = make('g', {});
+
+      // The accept set, as a band behind the bars of the accepted states.
+      const bands = [];
+      for (let h = 1; h <= STEPS; h += 1) {
+        const half = small ? 13 : 20;
+        bands.push(rect('loc-window traj-band', stateA(h) - half, small ? L.base - 6 : L.base - L.barLen - 8, 2 * half, L.barLen + 14));
+      }
+      showAccept = () => {
+        const chosen = acceptSets[accept];
+        bands.forEach((band, k) => { band.style.display = chosen.states.includes(k + 1) ? '' : 'none'; });
+        acceptButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.trajAccept === accept)));
+        if (acceptText) acceptText.textContent = chosen.text;
+      };
 
       // Advantage of the best next thought at each state.
       line('loc-axis', stateA(1) - 14, L.base, stateA(STEPS) + 14, L.base);
@@ -652,9 +675,14 @@
         if (verdict) verdict.textContent = verdicts[h < ERROR_AT ? 'early' : h === ERROR_AT ? 'improvable' : 'late'];
       };
       select(selected);
+      showAccept();
     };
 
     buttons.forEach((button) => button.addEventListener('click', () => select(Number(button.dataset.trajState))));
+    acceptButtons.forEach((button) => button.addEventListener('click', () => {
+      accept = button.dataset.trajAccept;
+      showAccept();
+    }));
     document.getElementById('traj-random')?.addEventListener('click', () => select(1 + Math.floor(Math.random() * STEPS)));
     build();
     narrow.addEventListener?.('change', build);

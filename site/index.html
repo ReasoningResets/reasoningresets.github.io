@@ -26,7 +26,7 @@
   <meta property="og:image" content="https://reasoningresets.github.io/figures/tree_visualization.png">
   <meta name="twitter:card" content="summary_large_image">
   <title>Credit Assignment with Resets in Language Model Reasoning</title>
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
   <script>
     window.MathJax = {
       tex: {
@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="script.js?v=11" defer></script>
+  <script src="script.js?v=12" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -197,6 +197,12 @@
             <button type="button" data-traj-state="6">6</button>
             <button type="button" id="traj-random">Random</button>
           </div>
+          <div class="fig-presets" role="group" aria-label="Accept set">
+            <span><span class="swatch-accept" aria-hidden="true"></span>Accept set of</span>
+            <button type="button" data-traj-accept="random">Random resets</button>
+            <button type="button" data-traj-accept="oracle">Exact oracle</button>
+            <button type="button" data-traj-accept="localizer">An imperfect localizer</button>
+          </div>
           <div class="svg-scroll-wrap">
           <div class="svg-scroll">
             <svg class="concept-svg" id="traj-fig" viewBox="0 0 760 300" role="img" aria-label="A failed trajectory of six thoughts in which the fourth thought is the first error. At each state, a bar shows the advantage of the best next thought against the threshold tau. Only the state before the fourth thought has a bar above the threshold."></svg>
@@ -205,20 +211,22 @@
           <div class="traj-panel" aria-live="polite">
             <p class="traj-head" id="traj-head"></p>
             <p class="traj-verdict" id="traj-verdict"></p>
+            <p class="traj-verdict traj-accept" id="traj-accept-text"></p>
           </div>
           <noscript><p>This figure is interactive and needs JavaScript.</p></noscript>
-          <figcaption id="traj-caption"><span class="figure-number">States along one failed trajectory.</span> The failed trajectory is drawn with its erroneous thought in red and a marker at each state. The bars show the advantage of the best next thought at each state, against the threshold $\tau$. Beside the trajectory are four continuations from the chosen state, as one way to see what the next thought changes there: green and red mark a correct and an erroneous fourth thought. The picture is simplified, with a single possible mistake.</figcaption>
+          <figcaption id="traj-caption"><span class="figure-number">States along one failed trajectory.</span> The failed trajectory is drawn with its erroneous thought in red and a marker at each state. The bars show the advantage of the best next thought at each state, against the threshold $\tau$, and the shaded bands mark the accept set, the states that the chosen method resets to. Beside the trajectory are four continuations from the chosen state, as one way to see what the next thought changes there: green and red mark a correct and an erroneous fourth thought. The picture is simplified, with a single possible mistake.</figcaption>
         </figure>
 
         <p>The six states fall into three groups. At the first three, the outcome is still open, but it is decided later, and the best next thought gains little. After the erroneous thought, the error is already part of the prefix, and again the best next thought gains little. Only at the state just before the erroneous thought does the outcome depend on the next thought. This is the improvable state: it admits an action that is better by at least $\tau$.</p>
-        <p>This is a statement about where to sample, and the analysis below is about that choice. A uniformly random reset lands on the improvable state one time in six. A localizer that points at the first erroneous thought lands on it every time. How the samples are then turned into a policy update is a separate choice: comparing resampled continuations, as drawn here, is one way to estimate the advantage at a state, and a learned value function is another.</p>
+        <p>Whether a state is improvable is a property of the policy. Which states a method resets to is a choice, and we call the set of states it is willing to reset to its <em>accept set</em>. Random resets accept every state, so one sample in six is drawn at the improvable state. A credit-assignment oracle accepts exactly the improvable states. A localizer that points at the first erroneous thought approximates the oracle: its accept set contains the improvable state, and possibly some states that are not improvable.</p>
+        <p>The analysis below is about this choice of where to sample. How the samples are then turned into a policy update is a separate choice: comparing resampled continuations, as drawn here, is one way to estimate the advantage at a state, and a learned value function is another.</p>
       </section>
 
       <section aria-labelledby="intuition">
         <h2 id="intuition">Why the Reset State Matters</h2>
         <p>The same picture can be drawn for every state at once, and the argument of the paper fits inside it. Lay out the states that the policy $\pi$ visits along a line, giving each state a width equal to the probability that $\pi$ visits it. Above each state $x$, draw the largest advantage available there, ${\max_y A_h^\pi(x, y)}$, where the advantage $A_h^\pi(x, y)$ measures how much better it is to take action $y$ at time $h$ than to follow $\pi$. These are the bars of the previous figure, with states as prefixes and actions as next thoughts. Most of the line is low, because the policy already acts well at most states.</p>
         <p>Fix a threshold ${\tau > 0}$, and call a state <em>$\tau$-improvable</em> if some action there has advantage at least $\tau$. The improvable states form a block of height $\tau$ or more. Its width is the <em>coverage</em> $p_\pi$, the probability that a visited state is improvable (one in six in the example above), and its area, at least $\tau p_\pi$, is what the policy stands to gain.</p>
-        <p>A reset-based method draws its reset states from some set of visited states, its <em>accept set</em> $\mathcal{S}_h$ at each time $h$. Random resets accept every state. A credit-assignment oracle accepts exactly the improvable states. A practical localizer lies in between, and two numbers describe its errors. Its <em>recall</em> $\gamma$ is the share of improvable states that it accepts, so ${1 - \gamma}$ of them are missed. Its <em>false-discovery rate</em> $\beta$ is the share of accepted states that are not improvable.</p>
+        <p>As before, a reset-based method draws its reset states from its accept set, written $\mathcal{S}_h$ at each time $h$. Random resets accept every state, and a credit-assignment oracle accepts exactly the improvable states. A practical localizer lies in between, and two numbers describe its errors. Its <em>recall</em> $\gamma$ is the share of improvable states that it accepts, so ${1 - \gamma}$ of them are missed. Its <em>false-discovery rate</em> $\beta$ is the share of accepted states that are not improvable.</p>
         <p>In the picture, an accept set has a width and an average height. The width is its mass $p_\nu$, the probability that a visited state is accepted. The average height is $\mathbb{A}_\nu(\pi^+)$, the advantage of the best action averaged over the accept set, which is the signal that the method has to detect. (Here $\pi^+$ is the greedy policy, which plays the best action at every state.) Their product ${p_\nu\,\mathbb{A}_\nu(\pi^+)}$ is the area that the accept set captures. These quantities enter the two stages of an iteration differently.</p>
         <ul class="overview-list">
           <li><strong>Estimation.</strong> The method spends samples at states in the accept set to estimate advantages. What it must resolve is the signal $\mathbb{A}_\nu(\pi^+)$. Falsely accepted states dilute it to ${(1 - \beta)\tau}$, and a smaller signal is harder to separate from sampling noise: halving it takes four times as many samples. Missed improvable states leave it undiluted.</li>
