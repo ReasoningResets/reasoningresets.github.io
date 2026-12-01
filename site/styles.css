@@ -741,3 +741,8 @@ footer a { color: var(--muted); text-decoration: none; }
 .cpi-dot.open { fill: #ffffff; stroke: #868e96; stroke-width: 1.5; }
 .cpi-dot.rr { fill: #5c656e; stroke: #ffffff; stroke-width: 1.2; }
 .cpi-dot.caro { fill: #285e8e; stroke: #ffffff; stroke-width: 1.2; }
+.cpi-move { fill: #285e8e; fill-opacity: 0.28; stroke: #285e8e; stroke-width: 1.4; }
+.cpi-improvable { stroke: #c98a1b; stroke-width: 4; stroke-linecap: butt; fill: none; }
+.cpi-name { font-size: 13px; font-weight: 650; fill: var(--ink); }
+.cpi-name.blue { fill: #285e8e; }
+.svg-loc-gold { font-size: 12px; font-weight: 600; fill: #8a5f10; }
