@@ -26,7 +26,7 @@
   <meta property="og:image" content="https://reasoningresets.github.io/figures/tree_visualization.png">
   <meta name="twitter:card" content="summary_large_image">
   <title>Credit Assignment with Resets in Language Model Reasoning</title>
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
   <script>
     window.MathJax = {
       tex: {
@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="script.js?v=5" defer></script>
+  <script src="script.js?v=6" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -177,13 +177,48 @@
           <figcaption id="reset-caption"><span class="figure-number">Uniform outcome reward vs. reset-based sampling.</span> With an outcome reward alone, every step of a trajectory receives the same credit. Resetting to an intermediate state and resampling continuations holds the history fixed, so outcome differences are attributed to the decisions made after the reset.</figcaption>
         </figure>
 
-        <p>Not every reset state is equally informative. We argue that a reset is useful for credit assignment when the reset state admits a strictly better action, that is, when it has significant potential for improvement. The next section explains why with one picture, and the rest of the page makes the statement precise.</p>
+        <p>Not every reset state is equally informative. We argue that a reset is useful for credit assignment when the reset state admits a strictly better action, that is, when it has significant potential for improvement. The next two sections explain why, first on a single trajectory and then for all the states that the policy visits. The rest of the page makes the statement precise.</p>
+      </section>
+
+      <section aria-labelledby="trajectory">
+        <h2 id="trajectory">Where a Reset Helps</h2>
+        <p>A toy example shows which reset states carry signal. The problem reads: <em>a bakery bakes 8 trays of 6 muffins and has 6 left unsold at closing; how many did it sell?</em> The answer is 42. Suppose the policy solves the problem one thought at a time and makes a single kind of mistake: half of the time, it gets the product ${8 \times 6}$ wrong. The trajectory below is one of its failures.</p>
+        <p>Each prefix of the trajectory is a state that training can reset to. Choose a reset point to see what resampling the next thought from that state reveals.</p>
+
+        <figure class="paper-figure concept-figure interactive-figure scrolls" aria-labelledby="traj-caption">
+          <div class="fig-presets" role="group" aria-label="Reset point">
+            <span>Reset before thought</span>
+            <button type="button" data-traj-state="1">1</button>
+            <button type="button" data-traj-state="2">2</button>
+            <button type="button" data-traj-state="3">3</button>
+            <button type="button" data-traj-state="4">4</button>
+            <button type="button" data-traj-state="5">5</button>
+            <button type="button" data-traj-state="6">6</button>
+            <button type="button" id="traj-random">Random</button>
+          </div>
+          <div class="svg-scroll-wrap">
+          <div class="svg-scroll">
+            <svg class="concept-svg" id="traj-fig" viewBox="0 0 760 232" role="img" aria-label="A failed six-thought trajectory in which the fourth thought contains the error. Below each reset state, a bar shows the advantage of the best next thought. Only the state before the fourth thought has a tall bar."></svg>
+          </div>
+          </div>
+          <div class="traj-panel" aria-live="polite">
+            <p class="traj-head" id="traj-head"></p>
+            <p class="fig-hint">Candidate next thoughts, with the share of their continuations that reach the correct answer, 42.</p>
+            <ol class="traj-cands" id="traj-cands"></ol>
+            <p class="traj-verdict" id="traj-verdict"></p>
+          </div>
+          <noscript><p>This figure is interactive and needs JavaScript.</p></noscript>
+          <figcaption id="traj-caption"><span class="figure-number">Reset states along one failed trajectory.</span> Top: the trajectory, with the first erroneous thought in red and a marker at each state that training can reset to. Bars: the advantage of the best next thought at each state, that is, how much better its chance of reaching the correct answer is than the policy’s average from that state. Below: four candidate next thoughts at the chosen state, each with the share of its continuations that reach the correct answer. A toy model, with one possible mistake made half of the time.</figcaption>
+        </figure>
+
+        <p>The six states fall into three groups. Before the multiplication, every candidate next thought leaves the same chance of success, so there is nothing at these states for a reset to find. After the wrong product, every continuation fails, because the error is already part of the prefix. Only at the state just before the erroneous thought do the candidates differ: one next thought leads to the correct answer and another does not. This is the state that admits a strictly better action.</p>
+        <p>A uniformly random reset lands on that state one time in six. A localizer that points at the first erroneous thought lands on it every time, and it is useful to the extent that it points there more often than chance.</p>
       </section>
 
       <section aria-labelledby="intuition">
         <h2 id="intuition">Why the Reset State Matters</h2>
-        <p>The argument of the paper fits in one picture. Lay out the states that the policy $\pi$ visits along a line, giving each state a width equal to the probability that $\pi$ visits it. Above each state $x$, draw the largest advantage available there, ${\max_y A_h^\pi(x, y)}$, where the advantage $A_h^\pi(x, y)$ measures how much better it is to take action $y$ at time $h$ than to follow $\pi$. Most of the line is low, because the policy already acts well at most states.</p>
-        <p>Fix a threshold ${\tau > 0}$, and call a state <em>$\tau$-improvable</em> if some action there has advantage at least $\tau$. The improvable states form a block of height $\tau$ or more. Its width is the <em>coverage</em> $p_\pi$, the probability that a visited state is improvable, and its area, at least $\tau p_\pi$, is what the policy stands to gain.</p>
+        <p>The same picture can be drawn for every state at once, and the argument of the paper fits inside it. Lay out the states that the policy $\pi$ visits along a line, giving each state a width equal to the probability that $\pi$ visits it. Above each state $x$, draw the largest advantage available there, ${\max_y A_h^\pi(x, y)}$, where the advantage $A_h^\pi(x, y)$ measures how much better it is to take action $y$ at time $h$ than to follow $\pi$. These are the bars of the previous figure, with states as prefixes and actions as next thoughts. Most of the line is low, because the policy already acts well at most states.</p>
+        <p>Fix a threshold ${\tau > 0}$, and call a state <em>$\tau$-improvable</em> if some action there has advantage at least $\tau$. The improvable states form a block of height $\tau$ or more. Its width is the <em>coverage</em> $p_\pi$, the probability that a visited state is improvable (one in six in the toy example), and its area, at least $\tau p_\pi$, is what the policy stands to gain.</p>
         <p>A reset-based method draws its reset states from some set of visited states, its <em>accept set</em> $\mathcal{S}_h$ at each time $h$. Random resets accept every state. A credit-assignment oracle accepts exactly the improvable states. A practical localizer lies in between, and two numbers describe its errors. Its <em>recall</em> $\gamma$ is the share of improvable states that it accepts, so ${1 - \gamma}$ of them are missed. Its <em>false-discovery rate</em> $\beta$ is the share of accepted states that are not improvable.</p>
         <p>In the picture, an accept set has a width and an average height. The width is its mass $p_\nu$, the probability that a visited state is accepted. The average height is $\mathbb{A}_\nu(\pi^+)$, the advantage of the best action averaged over the accept set, which is the signal that the method has to detect. (Here $\pi^+$ is the greedy policy, which plays the best action at every state.) Their product ${p_\nu\,\mathbb{A}_\nu(\pi^+)}$ is the area that the accept set captures. These quantities enter the two stages of an iteration differently.</p>
         <ul class="overview-list">

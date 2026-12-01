@@ -484,4 +484,150 @@
       observer.observe(locFig);
     }
   }
+
+  /* ------------------------------------------------------------------------
+   * Trajectory figure (#traj-fig): reset states along one failed trajectory.
+   *
+   * Toy model: the policy makes one kind of mistake, at the fourth thought,
+   * half of the time. A state is the prefix before a thought. The value of a
+   * state is the chance of reaching the correct answer from it, and the bar
+   * under a state is the advantage of its best next thought.
+   * ------------------------------------------------------------------------ */
+  const trajFig = document.getElementById('traj-fig');
+  if (trajFig) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const make = (tag, attrs, parent, text) => {
+      const node = document.createElementNS(NS, tag);
+      for (const key in attrs) node.setAttribute(key, attrs[key]);
+      if (text !== undefined) node.textContent = text;
+      (parent || trajFig).appendChild(node);
+      return node;
+    };
+    const thoughts = ['8 trays', '6 per tray', 'baked: 8 × 6', '8 × 6 = 43', '6 unsold', '43 − 6 = 37'];
+    const ERROR_AT = 4;
+    // Candidate next thoughts at each state, with the share of their
+    // continuations that reach the correct answer.
+    const candidates = {
+      1: [['There are 8 trays.', 0.5], ['8 trays were baked.', 0.5], ['Start from the 8 trays.', 0.5], ['Trays: 8.', 0.5]],
+      2: [['Each tray holds 6.', 0.5], ['6 muffins per tray.', 0.5], ['A tray has 6 muffins.', 0.5], ['Per tray: 6.', 0.5]],
+      3: [['Baked: 8 × 6.', 0.5], ['Total is 8 times 6.', 0.5], ['Multiply 8 by 6.', 0.5], ['Baked = 8 × 6.', 0.5]],
+      4: [['8 × 6 = 48', 1], ['8 × 6 = 43', 0], ['8 × 6 = 48', 1], ['8 × 6 = 46', 0]],
+      5: [['6 were left unsold.', 0], ['Unsold: 6.', 0], ['Subtract the 6 unsold.', 0], ['6 remain at closing.', 0]],
+      6: [['43 − 6 = 37', 0], ['Sold: 43 − 6 = 37.', 0], ['37 were sold.', 0], ['43 minus 6 is 37.', 0]]
+    };
+    const value = (h) => (h <= ERROR_AT ? 0.5 : 0);
+    const bestAdvantage = (h) => Math.max(...candidates[h].map((c) => c[1])) - value(h);
+
+    const BOX_W = 90;
+    const GAP = 14;
+    const BOX_Y = 26;
+    const BOX_H = 40;
+    const PROMPT_W = 62;
+    const boxX = (i) => PROMPT_W + GAP + (i - 1) * (BOX_W + GAP);
+    const stateX = (h) => boxX(h) - GAP / 2;
+    const BASE = 164;
+    const UNIT = 96; // pixels per unit of advantage
+
+    make('defs', {}).innerHTML = '<marker id="traj-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#495057"></path></marker>';
+    make('rect', { class: 'c-node-soft', x: 0, y: BOX_Y, width: PROMPT_W, height: BOX_H, rx: 5 });
+    make('text', { class: 'traj-text', x: PROMPT_W / 2, y: BOX_Y + 25, 'text-anchor': 'middle' }, null, 'problem');
+    const boxes = [];
+    const labels = [];
+    thoughts.forEach((text, k) => {
+      const i = k + 1;
+      make('text', { class: 'traj-index', x: boxX(i) + BOX_W / 2, y: BOX_Y - 8, 'text-anchor': 'middle' }, null, `thought ${i}`);
+      boxes.push(make('rect', { class: 'traj-thought', x: boxX(i), y: BOX_Y, width: BOX_W, height: BOX_H, rx: 5 }));
+      labels.push(make('text', { class: 'traj-text', x: boxX(i) + BOX_W / 2, y: BOX_Y + 25, 'text-anchor': 'middle' }, null, text));
+    });
+    const answerX = boxX(7);
+    make('rect', { class: 'c-node-bad', x: answerX, y: BOX_Y, width: 54, height: BOX_H, rx: 5 });
+    make('text', { class: 'svg-bad-ink', x: answerX + 27, y: BOX_Y + 25, 'text-anchor': 'middle' }, null, '37 ✗');
+    make('path', { class: 'c-line', d: `M${boxX(6) + BOX_W} ${BOX_Y + BOX_H / 2} H${answerX - 2}`, 'marker-end': 'url(#traj-arrow)' });
+
+    // Advantage bars under each state.
+    make('text', { class: 'svg-row-sub', x: 0, y: BASE - UNIT * 0.5 - 6 }, null, 'advantage of the');
+    make('text', { class: 'svg-row-sub', x: 0, y: BASE - UNIT * 0.5 + 9 }, null, 'best next thought');
+    make('path', { class: 'loc-axis', d: `M${stateX(1) - 20} ${BASE} H${stateX(6) + 34}` });
+    const guide = make('path', { class: 'traj-guide', d: '' });
+    for (let h = 1; h <= 6; h += 1) {
+      const adv = bestAdvantage(h);
+      if (adv > 0) {
+        make('rect', { class: 'traj-bar', x: stateX(h) - 13, y: BASE - adv * UNIT, width: 26, height: adv * UNIT });
+        make('text', { class: 'svg-loc-value', x: stateX(h) + 20, y: BASE - adv * UNIT + 12 }, null, `+${adv.toFixed(1)}`);
+      } else {
+        make('path', { class: 'traj-zero', d: `M${stateX(h) - 11} ${BASE} h22` });
+      }
+    }
+    const brace = (from, to, text) => {
+      const a = stateX(from) - 16;
+      const b = stateX(to) + 16;
+      make('path', { class: 'traj-brace', d: `M${a} ${BASE + 12} v6 H${b} v-6` });
+      make('text', { class: 'svg-loc-tick', x: (a + b) / 2, y: BASE + 36, 'text-anchor': 'middle' }, null, text);
+    };
+    brace(1, 3, 'every next thought does equally well');
+    brace(4, 4, 'improvable');
+    brace(5, 6, 'error already in the prefix');
+
+    // Arrows and reset markers between the boxes.
+    const markers = [];
+    for (let h = 1; h <= 6; h += 1) {
+      const from = h === 1 ? PROMPT_W : boxX(h - 1) + BOX_W;
+      make('path', { class: 'c-line', d: `M${from} ${BOX_Y + BOX_H / 2} H${boxX(h) - 2}`, 'marker-end': 'url(#traj-arrow)' });
+    }
+    for (let h = 1; h <= 6; h += 1) {
+      markers.push(make('circle', { class: 'traj-marker', cx: stateX(h), cy: BOX_Y + BOX_H + 16, r: 6 }));
+      const hit = make('rect', { class: 'traj-hit', x: stateX(h) - 22, y: BOX_Y + BOX_H + 2, width: 44, height: BASE - BOX_Y - BOX_H + 6 });
+      hit.addEventListener('click', () => select(h));
+    }
+
+    const head = document.getElementById('traj-head');
+    const list = document.getElementById('traj-cands');
+    const verdict = document.getElementById('traj-verdict');
+    const buttons = Array.from(document.querySelectorAll('[data-traj-state]'));
+    const verdicts = {
+      early: 'Every candidate leaves the same chance of success. The continuations will still differ in outcome, but not because of the thought chosen here, so this reset attributes nothing to it.',
+      improvable: 'The candidates differ: one next thought leads to the correct answer and another does not. Outcome differences among the continuations identify the better action. This is the improvable state.',
+      late: 'Every continuation fails, because the wrong product is already in the prefix. All outcomes agree, so there is no difference to attribute.'
+    };
+    function select(h) {
+      boxes.forEach((box, k) => {
+        const i = k + 1;
+        const cls = i < h ? 'kept' : 'dropped';
+        box.setAttribute('class', `traj-thought ${cls}${i === ERROR_AT && i < h ? ' error' : ''}${i === ERROR_AT && i >= h ? ' error dropped' : ''}`);
+        labels[k].setAttribute('class', `traj-text${i < h ? '' : ' dropped'}`);
+      });
+      markers.forEach((marker, k) => marker.setAttribute('class', `traj-marker${k + 1 === h ? ' selected' : ''}`));
+      guide.setAttribute('d', `M${stateX(h)} ${BOX_Y + BOX_H + 22} V${BASE - bestAdvantage(h) * UNIT - 2}`);
+      buttons.forEach((button) => button.setAttribute('aria-pressed', String(Number(button.dataset.trajState) === h)));
+      if (head) {
+        head.textContent = h === 1
+          ? 'Reset before thought 1: keep only the problem and resample thought 1.'
+          : `Reset before thought ${h}: keep thought${h > 2 ? 's 1 to ' + (h - 1) : ' 1'} and resample thought ${h}.`;
+      }
+      if (list) {
+        list.textContent = '';
+        candidates[h].forEach(([text, rate]) => {
+          const item = document.createElement('li');
+          const label = document.createElement('span');
+          label.className = 'cand-text';
+          label.textContent = text;
+          const track = document.createElement('span');
+          track.className = 'cand-track';
+          const fill = document.createElement('span');
+          fill.className = 'cand-fill';
+          fill.style.width = `${rate * 100}%`;
+          track.appendChild(fill);
+          const value = document.createElement('span');
+          value.className = 'cand-rate';
+          value.textContent = `${Math.round(rate * 100)}%`;
+          item.append(label, track, value);
+          list.appendChild(item);
+        });
+      }
+      if (verdict) verdict.textContent = verdicts[h < ERROR_AT ? 'early' : h === ERROR_AT ? 'improvable' : 'late'];
+    }
+    buttons.forEach((button) => button.addEventListener('click', () => select(Number(button.dataset.trajState))));
+    document.getElementById('traj-random')?.addEventListener('click', () => select(1 + Math.floor(Math.random() * 6)));
+    select(ERROR_AT);
+  }
 })();
