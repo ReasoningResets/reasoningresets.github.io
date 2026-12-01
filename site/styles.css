@@ -746,3 +746,4 @@ footer a { color: var(--muted); text-decoration: none; }
 .cpi-name { font-size: 13px; font-weight: 650; fill: var(--ink); }
 .cpi-name.blue { fill: #285e8e; }
 .svg-loc-gold { font-size: 12px; font-weight: 600; fill: #8a5f10; }
+.cpi-key { font-weight: 650; fill: var(--ink); }
