@@ -26,7 +26,7 @@
   <meta property="og:image" content="https://reasoningresets.github.io/figures/tree_visualization.png">
   <meta name="twitter:card" content="summary_large_image">
   <title>Credit Assignment with Resets in Language Model Reasoning</title>
-  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=9">
   <script>
     window.MathJax = {
       tex: {
@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="script.js?v=10" defer></script>
+  <script src="script.js?v=11" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -182,13 +182,13 @@
       </section>
 
       <section aria-labelledby="trajectory">
-        <h2 id="trajectory">Where a Reset Helps</h2>
-        <p>A single failed trajectory shows which reset states carry signal. Suppose the policy solves a problem in six thoughts $\tilde{y}_1, \dots, \tilde{y}_6$ and makes one kind of mistake: sometimes its fourth thought is wrong, and a wrong fourth thought leads to an incorrect answer. The trajectory below is one of its failures.</p>
-        <p>Each prefix of the trajectory is a state that training can reset to. Choose a reset point to see what resampling from that state reveals.</p>
+        <h2 id="trajectory">Which States Are Worth Sampling</h2>
+        <p>A single failed trajectory shows where the signal is. Suppose the policy solves a problem in six thoughts $\tilde{y}_1, \dots, \tilde{y}_6$ and makes one kind of mistake: sometimes its fourth thought is wrong, and a wrong fourth thought leads to an incorrect answer. The trajectory below is one of its failures.</p>
+        <p>Each prefix of the trajectory is a state, and a reset can return to any of them. The question is which of these states to draw samples from. Choose a state to see how much the next thought matters there.</p>
 
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="traj-caption">
-          <div class="fig-presets" role="group" aria-label="Reset point">
-            <span>Reset before thought</span>
+          <div class="fig-presets" role="group" aria-label="State">
+            <span>State before thought</span>
             <button type="button" data-traj-state="1">1</button>
             <button type="button" data-traj-state="2">2</button>
             <button type="button" data-traj-state="3">3</button>
@@ -199,7 +199,7 @@
           </div>
           <div class="svg-scroll-wrap">
           <div class="svg-scroll">
-            <svg class="concept-svg" id="traj-fig" viewBox="0 0 760 300" role="img" aria-label="A failed trajectory of six thoughts in which the fourth thought is the first error. Below each reset state, a bar shows the advantage of the best next thought. Only the state before the fourth thought has a tall bar."></svg>
+            <svg class="concept-svg" id="traj-fig" viewBox="0 0 760 300" role="img" aria-label="A failed trajectory of six thoughts in which the fourth thought is the first error. At each state, a bar shows the advantage of the best next thought against the threshold tau. Only the state before the fourth thought has a bar above the threshold."></svg>
           </div>
           </div>
           <div class="traj-panel" aria-live="polite">
@@ -207,12 +207,11 @@
             <p class="traj-verdict" id="traj-verdict"></p>
           </div>
           <noscript><p>This figure is interactive and needs JavaScript.</p></noscript>
-          <figcaption id="traj-caption"><span class="figure-number">Reset states along one failed trajectory.</span> The failed trajectory is drawn with its erroneous thought in red and a marker at each state that training can reset to. Beside it are four continuations resampled from the chosen state, where green and red mark a correct and an erroneous fourth thought. The bar shows the advantage of the best next thought at each state, which is large only at the state just before the error. The picture is simplified: elsewhere the advantage is drawn as zero, and in general it is small.</figcaption>
+          <figcaption id="traj-caption"><span class="figure-number">States along one failed trajectory.</span> The failed trajectory is drawn with its erroneous thought in red and a marker at each state. The bars show the advantage of the best next thought at each state, against the threshold $\tau$. Beside the trajectory are four continuations from the chosen state, as one way to see what the next thought changes there: green and red mark a correct and an erroneous fourth thought. The picture is simplified, with a single possible mistake.</figcaption>
         </figure>
 
-        <p>The six states fall into three groups. At the first three, the continuations end differently, but the choice of next thought barely changes the chance of success, so a reset there has little to find. After the erroneous thought, the continuations fail, because the error is already part of the prefix. Only at the state just before the erroneous thought does the outcome depend strongly on the next thought. This is the improvable state: it admits an action that is better by a clear margin.</p>
-        <p>The picture is simplified. In general, the other states can also admit a slightly better action, and a continuation can sometimes recover from an erroneous prefix. What separates the improvable state is the size of the gain, which the next section measures against a threshold $\tau$.</p>
-        <p>A uniformly random reset lands on that state one time in six. A localizer that points at the first erroneous thought lands on it every time, and it is useful to the extent that it points there more often than chance.</p>
+        <p>The six states fall into three groups. At the first three, the outcome is still open, but it is decided later, and the best next thought gains little. After the erroneous thought, the error is already part of the prefix, and again the best next thought gains little. Only at the state just before the erroneous thought does the outcome depend on the next thought. This is the improvable state: it admits an action that is better by at least $\tau$.</p>
+        <p>This is a statement about where to sample, and the analysis below is about that choice. A uniformly random reset lands on the improvable state one time in six. A localizer that points at the first erroneous thought lands on it every time. How the samples are then turned into a policy update is a separate choice: comparing resampled continuations, as drawn here, is one way to estimate the advantage at a state, and a learned value function is another.</p>
       </section>
 
       <section aria-labelledby="intuition">

@@ -514,9 +514,9 @@
     const verdict = document.getElementById('traj-verdict');
     const buttons = Array.from(document.querySelectorAll('[data-traj-state]'));
     const verdicts = {
-      early: `The continuations end differently, but the difference is made later, at ${thoughts[ERROR_AT - 1]}, and not by the thought resampled here. No next thought at this state changes the outcome by much, so the state is not improvable.`,
-      improvable: 'The continuations end differently because of the thought resampled here. Comparing them identifies the better action: this is the improvable state.',
-      late: 'The continuations fail, because the erroneous thought is already in the prefix. No next thought at this state changes the outcome by much.'
+      early: `From this state the outcome is still open, but it is decided later, at ${thoughts[ERROR_AT - 1]}. The best next thought gains little here, so the state is not improvable.`,
+      improvable: 'From this state the outcome depends on the next thought. The best next thought gains at least τ, so the state is improvable, and samples drawn here are the informative ones.',
+      late: 'At this state the erroneous thought is already in the prefix. The best next thought gains little here, so the state is not improvable.'
     };
     const narrow = window.matchMedia('(max-width: 680px)');
     let selected = ERROR_AT;
@@ -580,12 +580,20 @@
         if (h === ERROR_AT) {
           rect('traj-bar', stateA(h) - L.barW / 2, small ? L.base : L.base - L.barLen, L.barW, L.barLen).setAttribute('rx', 0);
         } else {
-          line('traj-zero', stateA(h) - L.barW / 2 + 2, L.base, stateA(h) + L.barW / 2 - 2, L.base);
+          // Small but not zero: a state outside the improvable set may still
+          // admit a slightly better action.
+          const stub = L.barLen * 0.09;
+          rect('traj-bar low', stateA(h) - L.barW / 2, small ? L.base : L.base - stub, L.barW, stub).setAttribute('rx', 0);
         }
       }
+      const tauC = small ? L.base + L.barLen * 0.72 : L.base - L.barLen * 0.72;
+      line('loc-zero', stateA(1) - 14, tauC, stateA(STEPS) + 14, tauC);
+      make('text', Object.assign({ class: 'svg-loc-tick' }, small
+        ? { x: tauC, y: stateA(1) - 18, 'text-anchor': 'middle' }
+        : { x: stateA(STEPS) + 20, y: tauC + 4 }), null, 'τ');
       if (small) {
         make('text', { class: 'svg-loc-tick', x: L.chainC + L.chainThick / 2, y: 14, 'text-anchor': 'middle' }, null, 'trajectory');
-        make('text', { class: 'svg-loc-tick', x: L.rowC0 + (3 * L.rowPitch + L.rowThick) / 2, y: 14, 'text-anchor': 'middle' }, null, 'resampled continuations');
+        make('text', { class: 'svg-loc-tick', x: L.rowC0 + (3 * L.rowPitch + L.rowThick) / 2, y: 14, 'text-anchor': 'middle' }, null, 'continuations');
         make('text', { class: 'svg-loc-tick', x: L.vbW, y: 14, 'text-anchor': 'end' }, null, 'advantage');
       } else {
         make('text', { class: 'svg-row-sub', x: 0, y: L.base - L.barLen - 2 }, null, 'advantage of the best next thought');
@@ -595,9 +603,9 @@
           make('path', { class: 'traj-brace', d: `M${a} ${L.base + 10} v6 H${b} v-6` });
           make('text', { class: 'svg-loc-tick', x: (a + b) / 2, y: L.base + 34, 'text-anchor': 'middle' }, null, text);
         };
-        brace(1, 3, 'next thought matters little');
+        brace(1, 3, 'not improvable');
         brace(4, 4, 'improvable');
-        brace(5, 6, 'error already in the prefix');
+        brace(5, 6, 'not improvable');
       }
 
       // Reset markers between the thoughts.
@@ -638,8 +646,8 @@
 
         if (head) {
           head.textContent = h === 1
-            ? `Reset before ${thoughts[0]}: keep only the prompt x₀ and resample from ${thoughts[0]}.`
-            : `Reset before ${thoughts[h - 1]}: keep ${h > 2 ? `${thoughts[0]} to ${thoughts[h - 2]}` : thoughts[0]} and resample from ${thoughts[h - 1]}.`;
+            ? `The state before ${thoughts[0]}: the prompt x₀ alone.`
+            : `The state before ${thoughts[h - 1]}: the prompt and ${h > 2 ? `${thoughts[0]} to ${thoughts[h - 2]}` : thoughts[0]}.`;
         }
         if (verdict) verdict.textContent = verdicts[h < ERROR_AT ? 'early' : h === ERROR_AT ? 'improvable' : 'late'];
       };
