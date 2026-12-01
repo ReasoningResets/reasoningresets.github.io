@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="script.js?v=9" defer></script>
+  <script src="script.js?v=10" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -207,10 +207,11 @@
             <p class="traj-verdict" id="traj-verdict"></p>
           </div>
           <noscript><p>This figure is interactive and needs JavaScript.</p></noscript>
-          <figcaption id="traj-caption"><span class="figure-number">Reset states along one failed trajectory.</span> The failed trajectory is drawn with its erroneous thought in red and a marker at each state that training can reset to. Beside it are four continuations resampled from the chosen state, where green and red mark a correct and an erroneous fourth thought. The bar shows the advantage of the best next thought at each state, which is positive only at the state just before the error.</figcaption>
+          <figcaption id="traj-caption"><span class="figure-number">Reset states along one failed trajectory.</span> The failed trajectory is drawn with its erroneous thought in red and a marker at each state that training can reset to. Beside it are four continuations resampled from the chosen state, where green and red mark a correct and an erroneous fourth thought. The bar shows the advantage of the best next thought at each state, which is large only at the state just before the error. The picture is simplified: elsewhere the advantage is drawn as zero, and in general it is small.</figcaption>
         </figure>
 
-        <p>The six states fall into three groups. At the first three, the continuations end differently, but no choice of next thought changes the chance of success, so there is no better action for a reset to find. After the erroneous thought, every continuation fails, because the error is already part of the prefix. Only at the state just before the erroneous thought does the outcome depend on the next thought. This is the state that admits a strictly better action.</p>
+        <p>The six states fall into three groups. At the first three, the continuations end differently, but the choice of next thought barely changes the chance of success, so a reset there has little to find. After the erroneous thought, the continuations fail, because the error is already part of the prefix. Only at the state just before the erroneous thought does the outcome depend strongly on the next thought. This is the improvable state: it admits an action that is better by a clear margin.</p>
+        <p>The picture is simplified. In general, the other states can also admit a slightly better action, and a continuation can sometimes recover from an erroneous prefix. What separates the improvable state is the size of the gain, which the next section measures against a threshold $\tau$.</p>
         <p>A uniformly random reset lands on that state one time in six. A localizer that points at the first erroneous thought lands on it every time, and it is useful to the extent that it points there more often than chance.</p>
       </section>
 

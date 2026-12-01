@@ -514,9 +514,9 @@
     const verdict = document.getElementById('traj-verdict');
     const buttons = Array.from(document.querySelectorAll('[data-traj-state]'));
     const verdicts = {
-      early: `The continuations end differently, but the difference is made later, at ${thoughts[ERROR_AT - 1]}, and not by the thought resampled here. This state has no better action to find.`,
+      early: `The continuations end differently, but the difference is made later, at ${thoughts[ERROR_AT - 1]}, and not by the thought resampled here. No next thought at this state changes the outcome by much, so the state is not improvable.`,
       improvable: 'The continuations end differently because of the thought resampled here. Comparing them identifies the better action: this is the improvable state.',
-      late: 'Every continuation fails, because the erroneous thought is already in the prefix. There is no difference to learn from.'
+      late: 'The continuations fail, because the erroneous thought is already in the prefix. No next thought at this state changes the outcome by much.'
     };
     const narrow = window.matchMedia('(max-width: 680px)');
     let selected = ERROR_AT;
@@ -595,7 +595,7 @@
           make('path', { class: 'traj-brace', d: `M${a} ${L.base + 10} v6 H${b} v-6` });
           make('text', { class: 'svg-loc-tick', x: (a + b) / 2, y: L.base + 34, 'text-anchor': 'middle' }, null, text);
         };
-        brace(1, 3, 'no better action here');
+        brace(1, 3, 'next thought matters little');
         brace(4, 4, 'improvable');
         brace(5, 6, 'error already in the prefix');
       }
