@@ -719,3 +719,8 @@ footer a { color: var(--muted); text-decoration: none; }
 .traj-band { fill-opacity: 0.13; stroke: #285e8e; stroke-opacity: 0.45; stroke-width: 1; }
 .swatch-accept { display: inline-block; width: 12px; height: 12px; margin-right: 7px; vertical-align: -1px; background: rgba(40, 94, 142, 0.16); border: 1px solid rgba(40, 94, 142, 0.55); border-radius: 2px; }
 .traj-verdict.traj-accept { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
+.loc-rect-random { fill: #868e96; fill-opacity: 0.32; stroke: #5c656e; stroke-width: 1; }
+.loc-rect-own { fill: #285e8e; fill-opacity: 0.2; stroke: #285e8e; stroke-width: 1.8; }
+.loc-bar-bg { fill: #e9ecef; }
+.loc-bar-own { fill: #285e8e; }
+.loc-bar-random { fill: #868e96; }

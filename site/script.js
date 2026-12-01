@@ -285,103 +285,86 @@
       };
     };
 
-    /* ---------------- Figure 2: the map of localizers ---------------- */
+    /* ---------------- Figure 2: localizers as rectangles ---------------- */
+    // A localizer is drawn as a rectangle, recall wide and precision tall.
+    // Its area, precision * recall, is proportional to the improvement that
+    // Theorem 1 guarantees. Random resets are the strip with recall 1 and
+    // precision p_pi; the exact oracle fills the unit square.
     let map = null;
-    let mapGeometry = null;
     const buildMap = () => {
       if (!mapFig) return;
       while (mapFig.firstChild) mapFig.removeChild(mapFig.firstChild);
       const small = narrow.matches;
       const G = small
-        ? { vbW: 372, vbH: 546, ox: 56, oy: 272, size: 230, tx: 0, ty: 352, tw: 372 }
-        : { vbW: 760, vbH: 352, ox: 62, oy: 296, size: 262, tx: 420, ty: 62, tw: 340 };
+        ? { vbW: 372, vbH: 546, ox: 58, oy: 262, size: 228, tx: 0, ty: 334, tw: 372 }
+        : { vbW: 760, vbH: 336, ox: 62, oy: 284, size: 256, tx: 410, ty: 60, tw: 350 };
       mapFig.setAttribute('viewBox', `0 0 ${G.vbW} ${G.vbH}`);
       const px = (recall) => G.ox + recall * G.size;
       const py = (precision) => G.oy - precision * G.size;
-      mapGeometry = { G, px, py };
 
-      const better = make('path', { class: 'loc-better', d: '' }, mapFig);
-      const impossible = make('path', { class: 'loc-impossible', d: '' }, mapFig);
-      const contours = [0.25, 0.5, 0.75].map((level) => ({
-        level,
-        path: make('path', { class: 'loc-contour', d: '' }, mapFig),
-        label: make('text', { class: 'svg-loc-tick', 'text-anchor': 'end' }, mapFig, `${level * 100}%`)
-      }));
-      const boundary = make('path', { class: 'loc-boundary', d: '' }, mapFig);
-      make('rect', { class: 'loc-frame', x: G.ox, y: G.oy - G.size, width: G.size, height: G.size }, mapFig);
+      make('rect', { class: 'loc-frame', x: G.ox, y: py(1), width: G.size, height: G.size }, mapFig);
+      const randomRect = make('rect', { class: 'loc-rect-random', x: G.ox, width: G.size }, mapFig);
+      const ownRect = make('rect', { class: 'loc-rect-own', x: G.ox }, mapFig);
+      make('text', { class: 'svg-loc-tick', x: px(1) - 6, y: py(1) + 16, 'text-anchor': 'end' }, mapFig, 'exact oracle: the whole square');
+      const randomLabel = make('text', { class: 'svg-loc-tick', x: px(1) - 6, 'text-anchor': 'end' }, mapFig, 'random resets');
       make('text', { class: 'svg-loc-tick', x: G.ox, y: G.oy + 17, 'text-anchor': 'middle' }, mapFig, '0');
-      make('text', { class: 'svg-loc-tick', x: G.ox + G.size, y: G.oy + 17, 'text-anchor': 'middle' }, mapFig, '1');
-      make('text', { class: 'svg-loc-tick', x: G.ox - 8, y: G.oy - G.size + 4, 'text-anchor': 'end' }, mapFig, '1');
-      make('text', { class: 'svg-loc-label', x: G.ox + G.size / 2, y: G.oy + 36, 'text-anchor': 'middle' }, mapFig, 'recall γ');
+      make('text', { class: 'svg-loc-tick', x: px(1), y: G.oy + 17, 'text-anchor': 'middle' }, mapFig, '1');
+      make('text', { class: 'svg-loc-tick', x: G.ox - 8, y: py(1) + 4, 'text-anchor': 'end' }, mapFig, '1');
+      make('text', { class: 'svg-loc-label', x: G.ox + G.size / 2, y: G.oy + 36, 'text-anchor': 'middle' }, mapFig, 'recall γ: improvable states accepted');
       make('text', {
         class: 'svg-loc-label', 'text-anchor': 'middle',
         transform: `translate(${G.ox - 30} ${G.oy - G.size / 2}) rotate(-90)`
       }, mapFig, 'precision 1 − β');
-      make('circle', { class: 'loc-ref-point', cx: px(1), cy: py(1), r: 4 }, mapFig);
-      make('text', { class: 'svg-loc-tick', x: px(1) + 9, y: py(1) + 4 }, mapFig, 'exact oracle');
-      const randomPoint = make('circle', { class: 'loc-ref-point', cx: px(1), r: 4 }, mapFig);
-      const randomLabel = make('text', { class: 'svg-loc-tick', x: px(1) + 9 }, mapFig, 'random resets');
-      const betterLabel = make('text', { class: 'svg-loc-blue', 'text-anchor': 'middle' }, mapFig, 'more improvement than random resets');
       const handle = make('circle', {
         class: 'loc-handle', r: 8, tabindex: 0, role: 'img',
-        'aria-label': 'The current localizer. Drag, or use the arrow keys, to change its precision and recall.'
+        'aria-label': 'Corner of the current localizer. Drag, or use the arrow keys, to change its precision and recall.'
       }, mapFig);
 
-      const line = (i, cls, text) => make('text', { class: cls, x: G.tx, y: G.ty + i }, mapFig, text);
-      line(0, 'svg-row-title', 'This localizer');
-      const prText = line(22, 'svg-loc-label', '');
-      line(62, 'svg-row-title', 'Improvement per iteration');
-      const impOracle = line(84, 'svg-loc-label', '');
-      const impRandom = line(104, 'svg-loc-label', '');
-      line(144, 'svg-row-title', 'Samples needed');
-      const rollOracle = line(166, 'svg-loc-label', '');
-      const rollRandom = line(186, 'svg-loc-label', '');
+      // Areas compared as bars.
+      const BAR_X = G.tx + 118;
+      const BAR_W = G.tw - 118 - 52;
+      make('text', { class: 'svg-row-title', x: G.tx, y: G.ty }, mapFig, 'Area: precision × recall');
+      const bar = (i, label, cls) => {
+        const y = G.ty + 30 + i * 34;
+        make('text', { class: 'svg-loc-label', x: G.tx, y: y + 4 }, mapFig, label);
+        make('rect', { class: 'loc-bar-bg', x: BAR_X, y: y - 7, width: BAR_W, height: 12, rx: 2 }, mapFig);
+        return {
+          fill: make('rect', { class: cls, x: BAR_X, y: y - 7, width: 0, height: 12, rx: 2 }, mapFig),
+          value: make('text', { class: 'svg-loc-value', x: G.tx + G.tw, y: y + 5, 'text-anchor': 'end' }, mapFig, '')
+        };
+      };
+      const ownBar = bar(0, 'This localizer', 'loc-bar-own');
+      const randomBar = bar(1, 'Random resets', 'loc-bar-random');
+      const oracleBar = bar(2, 'Exact oracle', 'loc-bar-random');
+      const verdictA = make('text', { class: 'svg-loc-value', x: G.tx, y: G.ty + 146 }, mapFig, '');
+      const verdictB = make('text', { class: 'svg-loc-label', x: G.tx, y: G.ty + 168 }, mapFig, '');
+      const samplesLine = make('text', { class: 'svg-loc-label', x: G.tx, y: G.ty + 200 }, mapFig, '');
 
       map = () => {
         const p = state.p;
         const { recall, precision } = derive();
-        // Lowest precision possible at each recall: every non-improvable state accepted.
-        const floor = (r) => (p * r) / (p * r + 1 - p);
-        let d = `M${px(0)} ${py(0)}`;
-        for (let i = 0; i <= 40; i += 1) d += ` L${px(i / 40).toFixed(1)} ${py(floor(i / 40)).toFixed(1)}`;
-        impossible.setAttribute('d', `${d} L${px(1)} ${py(0)} Z`);
-        // Precision * recall = level.
-        const hyperbola = (level) => {
-          let h = '';
-          for (let i = 0; i <= 50; i += 1) {
-            const r = level + ((1 - level) * i) / 50;
-            h += `${i ? ' L' : 'M'}${px(r).toFixed(1)} ${py(level / r).toFixed(1)}`;
-          }
-          return h;
-        };
-        boundary.setAttribute('d', hyperbola(p));
-        better.setAttribute('d', `${hyperbola(p)} L${px(1)} ${py(1)} L${px(p).toFixed(1)} ${py(1)} Z`);
-        contours.forEach(({ level, path, label }) => {
-          const show = level > p + 0.04;
-          path.setAttribute('d', show ? hyperbola(level) : '');
-          label.textContent = show ? `${level * 100}%` : '';
-          set(label, { x: px(1) - 5, y: py(level) - 5 });
-        });
-        randomPoint.setAttribute('cy', py(p));
-        randomLabel.setAttribute('y', py(p) + 4);
-        set(betterLabel, { x: px((1 + Math.min(p * 2.2, 0.5)) / 2), y: py(1) + 20 });
-        betterLabel.textContent = p < 0.36 ? 'better than random resets' : '';
-        set(handle, { cx: px(recall).toFixed(1), cy: py(precision).toFixed(1) });
-
         const product = precision * recall;
-        prText.textContent = `Precision ${percent(precision)}, recall ${percent(recall)}`;
-        impOracle.textContent = `${percent(product)} of the exact oracle`;
-        impRandom.textContent = Math.abs(product / p - 1) < 0.005
-          ? 'the same as random resets'
-          : `${times(product / p)} random resets`;
-        rollOracle.textContent = `${times(1 / (precision * precision))} the exact oracle`;
-        const versusRandom = (p * p) / (precision * precision);
-        rollRandom.textContent = Math.abs(versusRandom - 1) < 0.005
-          ? 'the same as random resets'
-          : `${percent(versusRandom)} of random resets`;
+        set(randomRect, { y: py(p), height: p * G.size });
+        set(randomLabel, { y: py(p) - 6 });
+        set(ownRect, { y: py(precision), width: recall * G.size, height: precision * G.size });
+        set(handle, { cx: px(recall).toFixed(1), cy: py(precision).toFixed(1) });
+        ownBar.fill.setAttribute('width', (BAR_W * product).toFixed(1));
+        ownBar.value.textContent = percent(product);
+        randomBar.fill.setAttribute('width', (BAR_W * p).toFixed(1));
+        randomBar.value.textContent = percent(p);
+        oracleBar.fill.setAttribute('width', BAR_W);
+        oracleBar.value.textContent = '100%';
+        const ratio = product / p;
+        verdictA.textContent = Math.abs(ratio - 1) < 0.005
+          ? 'Same area as random resets'
+          : ratio > 1 ? `${times(ratio)} the area of random resets` : `${percent(ratio)} of the area of random resets`;
+        verdictB.textContent = Math.abs(ratio - 1) < 0.005
+          ? 'so the same guaranteed improvement per iteration.'
+          : ratio > 1 ? 'so more guaranteed improvement per iteration.' : 'so less guaranteed improvement per iteration.';
+        samplesLine.textContent = `Samples needed: ${times(1 / (precision * precision))} the exact oracle (set by the height).`;
       };
 
-      // Dragging the point picks a localizer by its precision and recall.
+      // Dragging the corner picks a localizer by its precision and recall.
       const pick = (recall, precision) => {
         const p = state.p;
         const r = clamp(recall, 1 - MAX_MISS, 1);
@@ -390,26 +373,25 @@
         state.fa = clamp((p * r * (1 - q)) / q / (1 - p), 0, 1);
         userActed();
       };
-      const fromPointer = (event) => {
+      const toLocal = (event) => {
         const box = mapFig.getBoundingClientRect();
         const scale = G.vbW / box.width;
-        const x = (event.clientX - box.left) * scale;
-        const y = (event.clientY - box.top) * scale;
-        pick((x - G.ox) / G.size, (G.oy - y) / G.size);
+        return [(event.clientX - box.left) * scale, (event.clientY - box.top) * scale];
       };
       let dragging = false;
       mapFig.addEventListener('pointerdown', (event) => {
-        const box = mapFig.getBoundingClientRect();
-        const scale = G.vbW / box.width;
-        const x = (event.clientX - box.left) * scale;
-        const y = (event.clientY - box.top) * scale;
+        const [x, y] = toLocal(event);
         if (x < G.ox - 12 || x > G.ox + G.size + 12 || y > G.oy + 12 || y < G.oy - G.size - 12) return;
         dragging = true;
         mapFig.setPointerCapture?.(event.pointerId);
-        fromPointer(event);
+        pick((x - G.ox) / G.size, (G.oy - y) / G.size);
         event.preventDefault();
       });
-      mapFig.addEventListener('pointermove', (event) => { if (dragging) fromPointer(event); });
+      mapFig.addEventListener('pointermove', (event) => {
+        if (!dragging) return;
+        const [x, y] = toLocal(event);
+        pick((x - G.ox) / G.size, (G.oy - y) / G.size);
+      });
       ['pointerup', 'pointercancel'].forEach((type) => mapFig.addEventListener(type, () => { dragging = false; }));
       handle.addEventListener('keydown', (event) => {
         const { recall, precision } = derive();

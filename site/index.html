@@ -26,7 +26,7 @@
   <meta property="og:image" content="https://reasoningresets.github.io/figures/tree_visualization.png">
   <meta name="twitter:card" content="summary_large_image">
   <title>Credit Assignment with Resets in Language Model Reasoning</title>
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=11">
   <script>
     window.MathJax = {
       tex: {
@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="script.js?v=12" defer></script>
+  <script src="script.js?v=13" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -364,7 +364,8 @@
           $$\frac{(1 - \beta)\,\gamma\,\tau^2\, p_\pi}{16 H R_{\max}},$$
         </div>
         <p>the exact-oracle rate attenuated by precision times recall. CPI-CARO therefore improves on CPI-RR once ${(1 - \beta)\gamma \gtrsim p_\pi}$, and a localizer that accepts states indiscriminately sits exactly at that boundary. Neither $\beta$ nor $p_\nu$ needs to be known to run the method.</p>
-        <p>The figure below places every localizer by its precision and recall. The shaded region contains the localizers that guarantee more improvement per iteration than random resets, and the point is the localizer chosen in the <a href="#intuition">first figure</a>.</p>
+        <p>The condition ${(1 - \beta)\gamma \gtrsim p_\pi}$ has a simple picture. Draw a localizer as a rectangle: as wide as its recall $\gamma$, the share of improvable states that it accepts, and as tall as its precision ${1 - \beta}$, the share of its accepted states that are improvable. The improvement that it guarantees per iteration is proportional to the area of the rectangle.</p>
+        <p>Random resets are a localizer too. They accept every state, so their recall is $1$, and a share $p_\pi$ of what they accept is improvable, so their precision is $p_\pi$: a full-width strip of height $p_\pi$. The exact oracle fills the whole square. A localizer improves on random resets when its rectangle covers more area than that strip.</p>
 
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="map-caption">
           <div class="fig-controls single">
@@ -380,14 +381,14 @@
           </div>
           <div class="svg-scroll-wrap">
           <div class="svg-scroll">
-            <svg class="concept-svg" id="localizer-map" viewBox="0 0 760 352" role="group" aria-label="A square with recall on the horizontal axis and precision on the vertical axis. The region where precision times recall exceeds the coverage is shaded. The exact oracle is at the top right corner, and random resets are at full recall with precision equal to the coverage. A movable point marks the current localizer."></svg>
+            <svg class="concept-svg" id="localizer-map" viewBox="0 0 760 336" role="group" aria-label="A unit square with recall on the horizontal axis and precision on the vertical axis. A rectangle from the origin shows the current localizer, a full-width strip of height equal to the coverage shows random resets, and the whole square is the exact oracle. Bars compare the three areas."></svg>
           </div>
           </div>
           <noscript><p>This figure is interactive and needs JavaScript.</p></noscript>
-          <figcaption id="map-caption"><span class="figure-number">The map of localizers.</span> Each point is a localizer with recall $\gamma$ and precision ${1 - \beta}$. Drag the point to choose one. Improvement per iteration is proportional to ${(1 - \beta)\gamma}$, so its level sets are the dotted curves, labeled as a share of the exact oracle’s rate. The solid curve is the level of random resets, ${(1 - \beta)\gamma = p_\pi}$. The sample size depends on $\beta$ alone, that is, on the height of the point. The gray area cannot be reached: at a given recall, precision is lowest when every non-improvable state is accepted. Comparisons hold up to constant factors.</figcaption>
+          <figcaption id="map-caption"><span class="figure-number">Localizers as rectangles.</span> The blue rectangle is the localizer chosen in the <a href="#intuition">accept-set figure</a>, with width $\gamma$ and height ${1 - \beta}$. Drag its corner to change it. The gray strip is random resets, and the square is the exact oracle. Guaranteed improvement per iteration is proportional to area, and the sample size depends on the height alone. Comparisons hold up to constant factors.</figcaption>
         </figure>
 
-        <p>Two readings of the map are worth stating. A localizer does not need to be accurate to improve on random resets: it needs only ${(1 - \beta)\gamma}$ to exceed $p_\pi$, which is a low bar when improvable states are rare. And the two errors are not symmetric. A precise localizer with low recall still estimates an undiluted signal from few samples, while a localizer with full recall and many falsely accepted states pays in samples as well as in improvement.</p>
+        <p>Two things follow. When improvable states are rare, the strip is thin, and even a rough localizer covers more area than it. And the two errors are not symmetric: missing improvable states makes the rectangle narrower, which costs improvement only, while falsely accepted states make it shorter, which costs improvement and samples.</p>
       </section>
 
       <section aria-labelledby="practice">
