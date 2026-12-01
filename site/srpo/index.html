@@ -26,7 +26,7 @@
   <meta property="og:image" content="https://reasoningresets.github.io/figures/tree_visualization.png">
   <meta name="twitter:card" content="summary_large_image">
   <title>Self-Reset Policy Optimization (SRPO)</title>
-  <link rel="stylesheet" href="../styles.css?v=6">
+  <link rel="stylesheet" href="../styles.css?v=8">
   <script>
     window.MathJax = {
       tex: {
@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="../script.js?v=6" defer></script>
+  <script src="../script.js?v=9" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -105,7 +105,7 @@
         <p>The two methods in the paper differ only in how $h^*$ is chosen. Random-Reset Policy Optimization (RRPO) draws it uniformly from the seed’s thoughts. SRPO sets it by <em>self-localization</em>: the policy is shown its own seed as a numbered list of thoughts and returns the index of the first incorrect one. The reset state is then the prefix that the model itself judges to be correct. The localization signal could instead come from a process reward model, step-level environment feedback, or a separate localizer; we use the policy itself to avoid auxiliary supervision. If no incorrect rollout is found, which is rare, the step falls back to standard GRPO on the base group.</p>
 
         <figure class="paper-figure" aria-labelledby="sampling-caption">
-          <img src="../figures/sampling_strategies.svg" width="1690" height="385" alt="Rollout layouts for GRPO and for three SRPO splits (1×4, 2×4, 1×8), each using eight rollouts per prompt.">
+          <a class="figure-link" href="../figures/sampling_strategies.svg"><img src="../figures/sampling_strategies.svg" width="1690" height="385" alt="Rollout layouts for GRPO and for three SRPO splits (1×4, 2×4, 1×8), each using eight rollouts per prompt."></a>
           <figcaption id="sampling-caption"><span class="figure-number">Sampling strategies under a fixed budget of eight rollouts per prompt.</span> GRPO samples eight independent rollouts. SRPO (1×4) samples four base rollouts and four suffixes from one reset state. The 2×4 and 1×8 splits spend the whole budget on shared-prefix groups.</figcaption>
         </figure>
 
