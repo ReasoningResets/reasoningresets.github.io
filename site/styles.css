@@ -724,3 +724,4 @@ footer a { color: var(--muted); text-decoration: none; }
 .loc-bar-bg { fill: #e9ecef; }
 .loc-bar-own { fill: #285e8e; }
 .loc-bar-random { fill: #868e96; }
+.fig-readouts.two { grid-template-columns: repeat(2, 1fr); max-width: 560px; }

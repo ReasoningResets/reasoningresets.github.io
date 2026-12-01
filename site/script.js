@@ -137,14 +137,14 @@
       while (locFig.firstChild) locFig.removeChild(locFig.firstChild);
       const small = narrow.matches;
       const L = small
-        ? { vbW: 372, vbH: 756, x0: 30, xw: 330, base: 176, ht: 96,
+        ? { vbW: 372, vbH: 552, x0: 30, xw: 330, base: 176, ht: 96,
             legendY: [240, 258, 276],
             measure: { x: 0, w: 372, titleY: 324, top: 368, base: 476, readY: 516 },
-            update: { x: 0, w: 372, titleY: 560, top: 604, base: 712, readY: 748 } }
-        : { vbW: 760, vbH: 508, x0: 44, xw: 706, base: 196, ht: 104,
+            update: { x: 0, w: 372, readY: 544 } }
+        : { vbW: 760, vbH: 482, x0: 44, xw: 706, base: 196, ht: 104,
             legendY: [258],
-            measure: { x: 0, w: 350, titleY: 304, top: 348, base: 456, readY: 498 },
-            update: { x: 410, w: 350, titleY: 304, top: 348, base: 456, readY: 498 } };
+            measure: { x: 0, w: 350, titleY: 304, top: 348, base: 456, readY: 380 },
+            update: { x: 410, w: 350, readY: 420 } };
       locFig.setAttribute('viewBox', `0 0 ${L.vbW} ${L.vbH}`);
 
       // The line of visited states.
@@ -208,8 +208,14 @@
       make('text', { class: 'svg-loc-tick', x: mx(0), y: M.base + 19, 'text-anchor': 'middle' }, locFig, '0');
       make('text', { class: 'svg-loc-tick', x: mx(1), y: M.base + 19, 'text-anchor': 'middle' }, locFig, 'τ');
       const meanLine = make('path', { class: 'loc-mean', d: '' }, locFig);
-      make('text', { class: 'svg-loc-label', x: M.x, y: M.readY }, locFig, 'Samples needed, relative to the exact oracle');
-      const rolloutText = make('text', { class: 'svg-loc-value', x: M.x + M.w, y: M.readY, 'text-anchor': 'end' }, locFig, '');
+      // The two outcomes, relative to the exact oracle.
+      const U = L.update;
+      const RX = small ? M.x : U.x;
+      const RW = small ? M.w : U.w;
+      make('text', { class: 'svg-loc-label', x: RX, y: M.readY }, locFig, 'Samples needed, relative to the exact oracle');
+      const rolloutText = make('text', { class: 'svg-loc-value', x: RX + RW, y: M.readY, 'text-anchor': 'end' }, locFig, '');
+      make('text', { class: 'svg-loc-label', x: RX, y: U.readY }, locFig, 'Improvement, relative to the exact oracle');
+      const improvementText = make('text', { class: 'svg-loc-value', x: RX + RW, y: U.readY, 'text-anchor': 'end' }, locFig, '');
       const gaussian = (mean, from, to) => {
         const peak = M.base - M.top;
         let d = `M${mx(from).toFixed(1)} ${M.base}`;
@@ -219,34 +225,6 @@
           d += ` L${mx(v).toFixed(1)} ${(M.base - h).toFixed(1)}`;
         }
         return `${d} L${mx(to).toFixed(1)} ${M.base} Z`;
-      };
-
-      // Update: guaranteed improvement as a function of the step size.
-      const U = L.update;
-      const STEP_MAX = 1.08;
-      const ux = (x) => U.x + (x / STEP_MAX) * U.w;
-      make('text', { class: 'svg-row-title', x: U.x, y: U.titleY }, locFig, 'Update');
-      make('text', { class: 'svg-row-sub', x: U.x, y: U.titleY + 18 }, locFig, 'Improvement against step size α.');
-      const oracleCurve = make('path', { class: 'loc-ref', d: '' }, locFig);
-      const randomCurve = make('path', { class: 'loc-ref', d: '' }, locFig);
-      make('text', { class: 'svg-loc-tick', x: U.x + U.w, y: U.titleY + 18, 'text-anchor': 'end' }, locFig, 'dashed: oracle, random');
-      const netCurve = make('path', { class: 'loc-net', d: '' }, locFig);
-      make('path', { class: 'loc-axis', d: `M${U.x} ${U.top - 6} V${U.base} H${U.x + U.w}` }, locFig);
-      make('text', { class: 'svg-loc-tick', x: U.x + U.w, y: U.base + 19, 'text-anchor': 'end' }, locFig, 'α');
-      const peakDrop = make('path', { class: 'loc-zero', d: '' }, locFig);
-      const peakDot = make('circle', { class: 'loc-peak', r: 4.5 }, locFig);
-      make('text', { class: 'svg-loc-label', x: U.x, y: U.readY }, locFig, 'Improvement, relative to the exact oracle');
-      const improvementText = make('text', { class: 'svg-loc-value', x: U.x + U.w, y: U.readY, 'text-anchor': 'end' }, locFig, '');
-      // net(x) = x * area - x^2 * width, zero again at x = area / width.
-      const netPath = (area, width, yScale) => {
-        const end = area / width;
-        let d = '';
-        for (let i = 0; i <= 60; i += 1) {
-          const x = (end * i) / 60;
-          const y = x * area - x * x * width;
-          d += `${i ? ' L' : 'M'}${ux(x).toFixed(1)} ${(U.base - y * yScale).toFixed(1)}`;
-        }
-        return d;
       };
 
       strip = () => {
@@ -273,14 +251,6 @@
         meanLine.setAttribute('d', `M${mx(precision).toFixed(1)} ${M.top} V${M.base}`);
         rolloutText.textContent = times(1 / (precision * precision));
 
-        const yScale = (U.base - U.top - 14) / (state.p / 4);
-        oracleCurve.setAttribute('d', netPath(state.p, state.p, yScale));
-        randomCurve.setAttribute('d', netPath(state.p, 1, yScale));
-        netCurve.setAttribute('d', netPath(area, width, yScale));
-        const bestStep = precision / 2;
-        const bestGain = (area * area) / (4 * width);
-        set(peakDot, { cx: ux(bestStep).toFixed(1), cy: (U.base - bestGain * yScale).toFixed(1) });
-        peakDrop.setAttribute('d', `M${ux(bestStep).toFixed(1)} ${(U.base - bestGain * yScale).toFixed(1)} V${U.base}`);
         improvementText.textContent = percent(precision * recall);
       };
     };
@@ -468,14 +438,13 @@
   }
 
   /* ------------------------------------------------------------------------
-   * Trajectory figure (#traj-fig): reset states along one failed trajectory.
+   * Trajectory figure (#traj-fig): states along one failed trajectory.
    *
    * Conceptual model: the policy makes one kind of mistake, at the fourth
-   * thought. A state is the prefix before a thought. Resetting to a state
-   * resamples four continuations. Before the mistake they end differently,
-   * and the difference is made at the fourth thought. After it, they all
-   * fail. The bar under a state is the advantage of its best next thought,
-   * which is positive only at the state just before the mistake.
+   * thought. A state is the prefix before a thought. The bar at a state is
+   * the advantage of its best next thought, which reaches the threshold tau
+   * only at the state just before the mistake. Shaded bands mark the accept
+   * set of the chosen method.
    * ------------------------------------------------------------------------ */
   const trajFig = document.getElementById('traj-fig');
   if (trajFig) {
@@ -487,21 +456,9 @@
       (parent || trajFig).appendChild(node);
       return node;
     };
-    const SUB = ['₁', '₂', '₃', '₄', '₅', '₆'];
-    const thoughts = SUB.map((digit) => `ỹ${digit}`);
+    const thoughts = ['₁', '₂', '₃', '₄', '₅', '₆'].map((digit) => `ỹ${digit}`);
     const STEPS = 6;
     const ERROR_AT = 4;
-    const SAMPLES = 4;
-    const head = document.getElementById('traj-head');
-    const verdict = document.getElementById('traj-verdict');
-    const buttons = Array.from(document.querySelectorAll('[data-traj-state]'));
-    const verdicts = {
-      early: `From this state the outcome is still open, but it is decided later, at ${thoughts[ERROR_AT - 1]}. The best next thought gains little here, so the state is not improvable.`,
-      improvable: 'From this state the outcome depends on the next thought. The best next thought gains at least τ, so the state is improvable, and samples drawn here are the informative ones.',
-      late: 'At this state the erroneous thought is already in the prefix. The best next thought gains little here, so the state is not improvable.'
-    };
-    const narrow = window.matchMedia('(max-width: 680px)');
-    let selected = ERROR_AT;
     // Accept sets: the states a method is willing to reset to.
     const acceptSets = {
       random: { states: [1, 2, 3, 4, 5, 6], text: 'Random resets accept all six states. One of them is improvable, so one sample in six is drawn where it is informative.' },
@@ -511,8 +468,8 @@
     let accept = 'random';
     const acceptButtons = Array.from(document.querySelectorAll('[data-traj-accept]'));
     const acceptText = document.getElementById('traj-accept-text');
+    const narrow = window.matchMedia('(max-width: 680px)');
     let showAccept = () => {};
-    let select = () => {};
 
     const build = () => {
       while (trajFig.firstChild) trajFig.removeChild(trajFig.firstChild);
@@ -522,49 +479,34 @@
       const small = narrow.matches;
       const L = small
         ? { vbW: 372, vbH: 312, a0: 26, promptLen: 26, boxLen: 26, gap: 10, outLen: 26,
-            chainC: 6, chainThick: 64, markerC: 84, rowC0: 104, rowPitch: 44, rowThick: 34,
-            base: 298, barLen: 56, barW: 14, font: 'traj-math-small' }
-        : { vbW: 760, vbH: 300, a0: 3, promptLen: 62, boxLen: 90, gap: 14, outLen: 54,
-            chainC: 8, chainThick: 36, markerC: 58, rowC0: 80, rowPitch: 26, rowThick: 18,
-            base: 250, barLen: 48, barW: 26, font: 'traj-math' };
+            chainC: 6, chainThick: 64, markerC: 86, base: 112, barLen: 130, barW: 14, font: 'traj-math-small' }
+        : { vbW: 760, vbH: 198, a0: 3, promptLen: 62, boxLen: 90, gap: 14, outLen: 54,
+            chainC: 8, chainThick: 36, markerC: 58, base: 150, barLen: 56, barW: 26, font: 'traj-math' };
       trajFig.setAttribute('viewBox', `0 0 ${L.vbW} ${L.vbH}`);
       const boxA = (i) => L.a0 + L.promptLen + L.gap + (i - 1) * (L.boxLen + L.gap);
       const stateA = (h) => boxA(h) - L.gap / 2;
       const outA = boxA(STEPS + 1);
       const chainMid = L.chainC + L.chainThick / 2;
-      const rect = (cls, a, c, la, lc, parent) => make('rect', small
+      const rect = (cls, a, c, la, lc) => make('rect', small
         ? { class: cls, x: c, y: a, width: lc, height: la, rx: 5 }
-        : { class: cls, x: a, y: c, width: la, height: lc, rx: 5 }, parent);
-      const line = (cls, a1, c1, a2, c2, parent) => make('path', {
+        : { class: cls, x: a, y: c, width: la, height: lc, rx: 5 });
+      const line = (cls, a1, c1, a2, c2) => make('path', {
         class: cls, d: small ? `M${c1} ${a1} L${c2} ${a2}` : `M${a1} ${c1} L${a2} ${c2}`
-      }, parent);
-      const label = (cls, a, c, text, parent, extra) => make('text', Object.assign(
-        { class: cls, 'text-anchor': 'middle' },
-        small ? { x: c, y: a + 4.5 } : { x: a, y: c + 5 }, extra || {}), parent, text);
+      });
+      const label = (cls, a, c, text) => make('text', Object.assign(
+        { class: cls, 'text-anchor': 'middle' }, small ? { x: c, y: a + 4.5 } : { x: a, y: c + 5 }), null, text);
 
       // The failed trajectory.
       line('c-line', L.a0 + L.promptLen, chainMid, outA, chainMid);
       rect('c-node-soft', L.a0, L.chainC, L.promptLen, L.chainThick);
       label(`traj-text ${L.font}`, L.a0 + L.promptLen / 2, chainMid, 'x₀');
-      const boxes = [];
-      const labels = [];
       thoughts.forEach((text, k) => {
         const i = k + 1;
-        const box = rect('traj-thought', boxA(i), L.chainC, L.boxLen, L.chainThick);
-        const name = label(`traj-text ${L.font}`, boxA(i) + L.boxLen / 2, chainMid, text);
-        // Tapping a thought resets to the state just before it.
-        [box, name].forEach((node) => {
-          node.style.cursor = 'pointer';
-          node.addEventListener('click', () => select(i));
-        });
-        boxes.push(box);
-        labels.push(name);
+        rect(`traj-thought${i === ERROR_AT ? ' error' : ''}`, boxA(i), L.chainC, L.boxLen, L.chainThick);
+        label(`traj-text ${L.font}`, boxA(i) + L.boxLen / 2, chainMid, text);
       });
       rect('c-node-bad', outA, L.chainC, L.outLen, L.chainThick);
       label('svg-bad-ink', outA + L.outLen / 2, chainMid, '✗');
-
-      // Resampled continuations, redrawn on every selection.
-      const suffixes = make('g', {});
 
       // The accept set, as a band behind the bars of the accepted states.
       const bands = [];
@@ -579,29 +521,24 @@
         if (acceptText) acceptText.textContent = chosen.text;
       };
 
-      // Advantage of the best next thought at each state.
+      // Each state, joined to its bar: the advantage of the best next thought.
       line('loc-axis', stateA(1) - 14, L.base, stateA(STEPS) + 14, L.base);
       for (let h = 1; h <= STEPS; h += 1) {
-        if (h === ERROR_AT) {
-          rect('traj-bar', stateA(h) - L.barW / 2, small ? L.base : L.base - L.barLen, L.barW, L.barLen).setAttribute('rx', 0);
-        } else {
-          // Small but not zero: a state outside the improvable set may still
-          // admit a slightly better action.
-          const stub = L.barLen * 0.09;
-          rect('traj-bar low', stateA(h) - L.barW / 2, small ? L.base : L.base - stub, L.barW, stub).setAttribute('rx', 0);
-        }
+        make('circle', Object.assign({ class: 'traj-marker selected', r: small ? 3.5 : 4 },
+          small ? { cx: L.markerC, cy: stateA(h) } : { cx: stateA(h), cy: L.markerC }));
+        const len = h === ERROR_AT ? L.barLen * 0.86 : L.barLen * 0.09;
+        rect(`traj-bar${h === ERROR_AT ? '' : ' low'}`, stateA(h) - L.barW / 2, small ? L.base : L.base - len, L.barW, len).setAttribute('rx', 0);
       }
-      const tauC = small ? L.base + L.barLen * 0.72 : L.base - L.barLen * 0.72;
+      const tauC = small ? L.base + L.barLen * 0.62 : L.base - L.barLen * 0.62;
       line('loc-zero', stateA(1) - 14, tauC, stateA(STEPS) + 14, tauC);
-      make('text', Object.assign({ class: 'svg-loc-tick' }, small
-        ? { x: tauC, y: stateA(1) - 18, 'text-anchor': 'middle' }
-        : { x: stateA(STEPS) + 20, y: tauC + 4 }), null, 'τ');
       if (small) {
         make('text', { class: 'svg-loc-tick', x: L.chainC + L.chainThick / 2, y: 14, 'text-anchor': 'middle' }, null, 'trajectory');
-        make('text', { class: 'svg-loc-tick', x: L.rowC0 + (3 * L.rowPitch + L.rowThick) / 2, y: 14, 'text-anchor': 'middle' }, null, 'continuations');
-        make('text', { class: 'svg-loc-tick', x: L.vbW, y: 14, 'text-anchor': 'end' }, null, 'advantage');
+        make('text', { class: 'svg-loc-tick', x: L.base, y: 14 }, null, 'advantage of the best next thought');
+        make('text', { class: 'svg-loc-tick', x: tauC, y: stateA(1) - 18, 'text-anchor': 'middle' }, null, 'τ');
+        make('text', { class: 'svg-loc-blue', x: L.vbW, y: stateA(ERROR_AT) + 4, 'text-anchor': 'end' }, null, 'improvable');
       } else {
-        make('text', { class: 'svg-row-sub', x: 0, y: L.base - L.barLen - 2 }, null, 'advantage of the best next thought');
+        make('text', { class: 'svg-row-sub', x: 0, y: L.base - L.barLen - 10 }, null, 'advantage of the best next thought');
+        make('text', { class: 'svg-loc-tick', x: stateA(STEPS) + 20, y: tauC + 4 }, null, 'τ');
         const brace = (from, to, text) => {
           const a = stateA(from) - 16;
           const b = stateA(to) + 16;
@@ -612,60 +549,13 @@
         brace(4, 4, 'improvable');
         brace(5, 6, 'not improvable');
       }
-
-      // Reset markers between the thoughts.
-      const markers = [];
-      for (let h = 1; h <= STEPS; h += 1) {
-        markers.push(make('circle', Object.assign({ class: 'traj-marker', r: small ? 5 : 6 },
-          small ? { cx: L.markerC, cy: stateA(h) } : { cx: stateA(h), cy: L.markerC })));
-        rect('traj-hit', stateA(h) - 14, L.markerC - 14, 28, 28).addEventListener('click', () => select(h));
-      }
-
-      select = (h) => {
-        selected = h;
-        boxes.forEach((box, k) => {
-          const i = k + 1;
-          const kept = i < h;
-          const error = i === ERROR_AT;
-          box.setAttribute('class', `traj-thought${kept ? ' kept' : ''}${error ? ' error' : ''}${kept ? '' : ' dropped'}`);
-          labels[k].setAttribute('class', `traj-text ${L.font}${kept ? '' : ' dropped'}`);
-        });
-        markers.forEach((marker, k) => marker.setAttribute('class', `traj-marker${k + 1 === h ? ' selected' : ''}`));
-        buttons.forEach((button) => button.setAttribute('aria-pressed', String(Number(button.dataset.trajState) === h)));
-
-        while (suffixes.firstChild) suffixes.removeChild(suffixes.firstChild);
-        const rowMid = (s) => L.rowC0 + s * L.rowPitch + L.rowThick / 2;
-        line('traj-branch', stateA(h), L.markerC + 6, stateA(h), rowMid(SAMPLES - 1), suffixes);
-        for (let s = 0; s < SAMPLES; s += 1) {
-          // Samples alternate between a correct and an erroneous fourth thought.
-          const wrong = h > ERROR_AT || s % 2 === 1;
-          line('traj-branch', stateA(h), rowMid(s), outA, rowMid(s), suffixes);
-          for (let i = h; i <= STEPS; i += 1) {
-            const cls = i === ERROR_AT ? (wrong ? 'traj-suffix bad' : 'traj-suffix ok') : 'traj-suffix';
-            rect(cls, boxA(i), L.rowC0 + s * L.rowPitch, L.boxLen, L.rowThick, suffixes).setAttribute('rx', 4);
-          }
-          rect(wrong ? 'traj-suffix bad' : 'traj-suffix ok', outA, L.rowC0 + s * L.rowPitch, L.outLen, L.rowThick, suffixes).setAttribute('rx', 4);
-          label(wrong ? 'svg-bad-ink' : 'svg-ok-ink', outA + L.outLen / 2, rowMid(s), wrong ? '✗' : '✓', suffixes, { 'font-size': 12 })
-            .setAttribute(small ? 'y' : 'y', small ? outA + L.outLen / 2 + 4.5 : rowMid(s) + 4.5);
-        }
-
-        if (head) {
-          head.textContent = h === 1
-            ? `The state before ${thoughts[0]}: the prompt x₀ alone.`
-            : `The state before ${thoughts[h - 1]}: the prompt and ${h > 2 ? `${thoughts[0]} to ${thoughts[h - 2]}` : thoughts[0]}.`;
-        }
-        if (verdict) verdict.textContent = verdicts[h < ERROR_AT ? 'early' : h === ERROR_AT ? 'improvable' : 'late'];
-      };
-      select(selected);
       showAccept();
     };
 
-    buttons.forEach((button) => button.addEventListener('click', () => select(Number(button.dataset.trajState))));
     acceptButtons.forEach((button) => button.addEventListener('click', () => {
       accept = button.dataset.trajAccept;
       showAccept();
     }));
-    document.getElementById('traj-random')?.addEventListener('click', () => select(1 + Math.floor(Math.random() * STEPS)));
     build();
     narrow.addEventListener?.('change', build);
   }

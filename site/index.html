@@ -26,7 +26,7 @@
   <meta property="og:image" content="https://reasoningresets.github.io/figures/tree_visualization.png">
   <meta name="twitter:card" content="summary_large_image">
   <title>Credit Assignment with Resets in Language Model Reasoning</title>
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=12">
   <script>
     window.MathJax = {
       tex: {
@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="script.js?v=13" defer></script>
+  <script src="script.js?v=14" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -184,19 +184,9 @@
       <section aria-labelledby="trajectory">
         <h2 id="trajectory">Which States Are Worth Sampling</h2>
         <p>A single failed trajectory shows where the signal is. Suppose the policy solves a problem in six thoughts $\tilde{y}_1, \dots, \tilde{y}_6$ and makes one kind of mistake: sometimes its fourth thought is wrong, and a wrong fourth thought leads to an incorrect answer. The trajectory below is one of its failures.</p>
-        <p>Each prefix of the trajectory is a state, and a reset can return to any of them. The question is which of these states to draw samples from. Choose a state to see how much the next thought matters there.</p>
+        <p>Each prefix of the trajectory is a state, and a reset can return to any of them. The question is which of these states to draw samples from.</p>
 
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="traj-caption">
-          <div class="fig-presets" role="group" aria-label="State">
-            <span>State before thought</span>
-            <button type="button" data-traj-state="1">1</button>
-            <button type="button" data-traj-state="2">2</button>
-            <button type="button" data-traj-state="3">3</button>
-            <button type="button" data-traj-state="4">4</button>
-            <button type="button" data-traj-state="5">5</button>
-            <button type="button" data-traj-state="6">6</button>
-            <button type="button" id="traj-random">Random</button>
-          </div>
           <div class="fig-presets" role="group" aria-label="Accept set">
             <span><span class="swatch-accept" aria-hidden="true"></span>Accept set of</span>
             <button type="button" data-traj-accept="random">Random resets</button>
@@ -205,21 +195,19 @@
           </div>
           <div class="svg-scroll-wrap">
           <div class="svg-scroll">
-            <svg class="concept-svg" id="traj-fig" viewBox="0 0 760 300" role="img" aria-label="A failed trajectory of six thoughts in which the fourth thought is the first error. At each state, a bar shows the advantage of the best next thought against the threshold tau. Only the state before the fourth thought has a bar above the threshold."></svg>
+            <svg class="concept-svg" id="traj-fig" viewBox="0 0 760 198" role="img" aria-label="A failed trajectory of six thoughts in which the fourth thought is the first error. At each state, a bar shows the advantage of the best next thought against the threshold tau. Only the state before the fourth thought has a bar above the threshold."></svg>
           </div>
           </div>
           <div class="traj-panel" aria-live="polite">
-            <p class="traj-head" id="traj-head"></p>
-            <p class="traj-verdict" id="traj-verdict"></p>
-            <p class="traj-verdict traj-accept" id="traj-accept-text"></p>
+            <p class="traj-verdict" id="traj-accept-text"></p>
           </div>
           <noscript><p>This figure is interactive and needs JavaScript.</p></noscript>
-          <figcaption id="traj-caption"><span class="figure-number">States along one failed trajectory.</span> The failed trajectory is drawn with its erroneous thought in red and a marker at each state. The bars show the advantage of the best next thought at each state, against the threshold $\tau$, and the shaded bands mark the accept set, the states that the chosen method resets to. Beside the trajectory are four continuations from the chosen state, as one way to see what the next thought changes there: green and red mark a correct and an erroneous fourth thought. The picture is simplified, with a single possible mistake.</figcaption>
+          <figcaption id="traj-caption"><span class="figure-number">States along one failed trajectory.</span> The erroneous thought is in red, and each dot is a state, the prefix before a thought. The bars show the advantage of the best next thought at each state, against the threshold $\tau$. The shaded bands mark the accept set, the states that the chosen method resets to. The picture is simplified, with a single possible mistake.</figcaption>
         </figure>
 
         <p>The six states fall into three groups. At the first three, the outcome is still open, but it is decided later, and the best next thought gains little. After the erroneous thought, the error is already part of the prefix, and again the best next thought gains little. Only at the state just before the erroneous thought does the outcome depend on the next thought. This is the improvable state: it admits an action that is better by at least $\tau$.</p>
         <p>Whether a state is improvable is a property of the policy. Which states a method resets to is a choice, and we call the set of states it is willing to reset to its <em>accept set</em>. Random resets accept every state, so one sample in six is drawn at the improvable state. A credit-assignment oracle accepts exactly the improvable states. A localizer that points at the first erroneous thought approximates the oracle: its accept set contains the improvable state, and possibly some states that are not improvable.</p>
-        <p>The analysis below is about this choice of where to sample. How the samples are then turned into a policy update is a separate choice: comparing resampled continuations, as drawn here, is one way to estimate the advantage at a state, and a learned value function is another.</p>
+        <p>The analysis below is about this choice of where to sample. How the samples are then turned into a policy update is a separate choice: comparing resampled continuations is one way to estimate the advantage at a state, and a learned value function is another.</p>
       </section>
 
       <section aria-labelledby="intuition">
@@ -268,19 +256,17 @@
               </div>
             </div>
           </div>
-<dl class="fig-readouts" aria-live="off">
+<dl class="fig-readouts two" aria-live="off">
             <div><dt>False-discovery rate $\beta$</dt><dd id="loc-rd-beta">90%</dd><dd class="fig-hint">of the accept set is not improvable</dd></div>
             <div><dt>Accept-set mass $p_\nu$</dt><dd id="loc-rd-pnu">100%</dd><dd class="fig-hint">of visited states are accepted</dd></div>
-            <div><dt>Signal $(1 - \beta)\,\tau$</dt><dd><span id="loc-rd-signal">0.10</span> $\tau$</dd><dd class="fig-hint">average advantage over the accept set</dd></div>
-            <div><dt>Area $p_\nu (1 - \beta)\,\tau$</dt><dd><span id="loc-rd-area">100%</span> of $\tau p_\pi$</dd><dd class="fig-hint">advantage captured, out of what is available</dd></div>
           </dl>
           <div class="svg-scroll-wrap">
           <div class="svg-scroll">
-            <svg class="concept-svg" id="localizer-fig" viewBox="0 0 760 508" role="img" aria-label="Top: visited states along a line, with a block of improvable states of height tau, the accept set, and the average advantage over the accept set. Bottom left: the distribution of the advantage estimate under a fixed sample size. Bottom right: guaranteed improvement as a function of step size, compared with the exact oracle and with random resets."></svg>
+            <svg class="concept-svg" id="localizer-fig" viewBox="0 0 760 482" role="img" aria-label="Top: visited states along a line, with a block of improvable states of height tau, the accept set, and the average advantage over the accept set. Bottom: the distribution of the advantage estimate under a fixed sample size, with the samples needed and the guaranteed improvement relative to the exact oracle."></svg>
           </div>
           </div>
           <noscript><p>This figure is interactive and needs JavaScript.</p></noscript>
-          <figcaption id="localizer-caption"><span class="figure-number">The accept set.</span> The improvable states form a block of width $p_\pi$ and height $\tau$. The accept set has width $p_\nu$ and contains a fraction $\gamma$ of that block. The dashed rectangle spreads the advantage it contains evenly over it, and its height is the signal ${(1 - \beta)\tau}$. Estimate: the advantage estimate under a fixed sample size, where the shaded tail is the chance of the wrong sign. Update: the improvement guaranteed by one update as a function of its step size $\alpha$. The dashed curves are the exact oracle (tall) and random resets (short). Readouts follow the bounds of Theorem 1; the noise level is illustrative.</figcaption>
+          <figcaption id="localizer-caption"><span class="figure-number">The accept set.</span> The improvable states form a block of width $p_\pi$ and height $\tau$. The accept set has width $p_\nu$ and contains a fraction $\gamma$ of that block. The dashed rectangle spreads the advantage it contains evenly over it, and its height is the signal ${(1 - \beta)\tau}$. Estimate: the advantage estimate under a fixed sample size, where the shaded tail is the chance of the wrong sign. The two numbers follow the bounds of Theorem 1; the noise level is illustrative.</figcaption>
         </figure>
 
         <p>Random resets and the exact oracle capture the same area, $\tau p_\pi$. They differ only in width, which is $1$ for random resets and $p_\pi$ for the oracle. The oracle’s signal is therefore $\tau$ instead of $\tau p_\pi$, which saves a factor of $1/p_\pi^2$ in samples, and its improvement is larger by a factor of $1/p_\pi$. These are the two factors in Theorem 1 below.</p>
@@ -339,17 +325,14 @@
 
       <section aria-labelledby="mechanism">
         <h2 id="mechanism">Where the Improvement Comes From</h2>
-        <p>The two factors in Theorem 1 correspond to the two stages in the <a href="#intuition">picture above</a>, and each has a precise counterpart in the analysis.</p>
-        <p><strong>Update.</strong> CPI is built around a lower bound with a benefit term that is linear in the step size $\alpha$ and a cost term that is quadratic:</p>
+        <p>Both factors can be read off the lower bounds behind the two algorithms. CPI is built around the first, and restricting the update to the improvable set gives the second:</p>
         <div class="equation">
-          $$J(\pi_\alpha) - J(\pi) \;\ge\; \alpha H\, \mathbb{A}_{\pi,\mu}(\pi^+) - \tfrac{1}{2}\, \alpha^2 H^3 R_{\max}.$$
+          $$J(\pi_\alpha) - J(\pi) \;\ge\; \alpha H\, \mathbb{A}_{\pi,\mu}(\pi^+) - \tfrac{1}{2}\, \alpha^2 H^3 R_{\max},$$
         </div>
-        <p>The cost term charges every state for the distribution shift caused by the update. When CPI-CARO applies $\pi^+$ only on the improvable set, a credit-aware version of the simulation lemma gives</p>
         <div class="equation">
-          $$J(\pi_\alpha) - J(\pi) \;\ge\; \alpha H\, p_\pi\, \mathbb{A}^{\mathcal{G}}_{\pi,\mu}(\pi^+) - \alpha^2 H^3 R_{\max}\, p_\pi,$$
+          $$J(\pi_\alpha) - J(\pi) \;\ge\; \alpha H\, p_\pi\, \mathbb{A}^{\mathcal{G}}_{\pi,\mu}(\pi^+) - \alpha^2 H^3 R_{\max}\, p_\pi.$$
         </div>
-        <p>where $\mathbb{A}^{\mathcal{G}}_{\pi,\mu}(\pi^+) \ge \tau$ is the policy advantage conditional on the improvable set. The cost now carries a factor of $p_\pi$, because only the states where the policy changes are charged. Maximizing over $\alpha$ permits a step size proportional to ${\tau / (H^2 R_{\max})}$, which is $1/p_\pi$ times larger than for CPI-RR and yields $1/p_\pi$ times more improvement per iteration.</p>
-        <p><strong>Estimation.</strong> The step size is chosen from an estimate of the policy advantage, and that estimate sharpens only as $1/\sqrt{n}$. Without the oracle, the only lower bound on $\mathbb{A}_{\pi,\mu}(\pi^+)$ available from $\tau$ and $p_\pi$ is $\tau p_\pi$. With it, the target is ${\mathbb{A}^{\mathcal{G}}_{\pi,\mu}(\pi^+) \ge \tau}$. Resolving a target that is $1/p_\pi$ times larger to the same relative precision takes $1/p_\pi^2$ times fewer samples. A matching lower bound in the paper shows that the $1/p_\pi^2$ factor is tight for CPI-RR, so the saving is a property of the algorithm and not of the analysis.</p>
+        <p>The quadratic cost in the second bound carries a factor of $p_\pi$, because only the states where the policy changes are charged for the resulting distribution shift. This permits a step size $1/p_\pi$ times larger and yields $1/p_\pi$ times more improvement. The step size is set from an estimate of the advantage, which is at least $\tau p_\pi$ in the first bound and at least $\tau$ in the second, and resolving the larger target takes $1/p_\pi^2$ times fewer samples. A matching lower bound in the paper shows that this factor is tight for CPI-RR.</p>
       </section>
 
       <section aria-labelledby="approximate">
