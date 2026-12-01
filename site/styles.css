@@ -725,3 +725,10 @@ footer a { color: var(--muted); text-decoration: none; }
 .loc-bar-own { fill: #285e8e; }
 .loc-bar-random { fill: #868e96; }
 .fig-readouts.two { grid-template-columns: repeat(2, 1fr); max-width: 560px; }
+
+/* CPI loop figure */
+.cpi-sym { font-size: 21px; font-style: italic; fill: var(--ink); }
+.cpi-arc { fill: none; stroke: #212529; stroke-width: 2.6; }
+.cpi-arc.soft { stroke: #868e96; stroke-width: 1.6; }
+.cpi-divider { stroke: #dee2e6; stroke-width: 1; }
+.cpi-step { font-size: 13px; font-weight: 550; fill: var(--ink); }
