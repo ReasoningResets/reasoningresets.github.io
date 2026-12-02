@@ -70,6 +70,16 @@
           <a href="#citation">BibTeX</a>
         </nav>
       </header>
+      <section aria-labelledby="overview">
+        <h2 id="overview">Overview</h2>
+        <ul class="overview-list">
+          <li>Reinforcement learning with verifiable rewards (RLVR) post-trains language models by assigning a single outcome reward uniformly to every token of a reasoning trajectory. Every step receives <em>identical credit</em>, which obscures the steps that were responsible for the outcome.</li>
+          <li>A <em>reset</em> re-enters a previously visited state and resamples a continuation. Continuations that share a history differ only after the reset state, so differences in their outcomes can be attributed to the decisions made from that state.</li>
+          <li>We analyze where to reset within <em>Conservative Policy Iteration</em> (CPI). A <em>credit-assignment oracle</em> that restricts resets to improvable states reduces sample complexity by a factor of $1/p_\pi^2$ and increases per-iteration improvement by a factor of $1/p_\pi$ relative to random resets, where $p_\pi$ is the on-policy probability of reaching an improvable state.</li>
+          <li><a href="srpo/">Self-Reset Policy Optimization</a> (SRPO) approximates the oracle in practice. The model self-localizes the first erroneous step of a failed trajectory, resets to the prefix before it, and learns from several resampled continuations, with no supervision beyond the outcome reward.</li>
+        </ul>
+      </section>
+
       <section aria-labelledby="uniform-credit">
         <h2 id="uniform-credit">Resets as a Primitive for Credit Assignment</h2>
         <p>Designing sample-efficient learners runs into one of the oldest questions in reinforcement learning: when an outcome arrives only at the end of a long sequence of decisions, which of those decisions should be credited for it? The answer governs how quickly a policy can improve, because improvement is available only at the states where a better action exists, and every sample spent elsewhere says nothing about what to change. Current reinforcement learning with verifiable rewards (RLVR) sidesteps this question, propagating one outcome reward uniformly across every token of a trajectory and relying on rollout volume to separate the decisions that mattered from those that did not.</p>
