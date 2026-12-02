@@ -594,10 +594,12 @@
     // Three ways to choose reset states. `accept` lists the states a method
     // is willing to reset to, and `samples` places ten resets. Random resets
     // draw a depth uniformly and then a state by its visit probability.
+    // A localizer works on a failed trajectory, so its resets lie on the
+    // incorrect branch: at the fork, before it, or just after it.
     const methods = [
       { name: 'Random resets', accept: ['root', 'n1', 'fork', 'mild', 'bad', 'up', 'down', 'bad2'],
         samples: { root: 2, n1: 2, fork: 2, mild: 1, bad: 1, up: 1, bad2: 1 } },
-      { name: 'Imperfect localizer', accept: ['n1', 'fork', 'mild', 'bad'], samples: { n1: 3, fork: 5, mild: 1, bad: 1 } },
+      { name: 'Imperfect localizer', accept: ['n1', 'fork', 'bad'], samples: { n1: 3, fork: 5, bad: 2 } },
       { name: 'Exact oracle', accept: ['fork'], samples: { fork: 10 } }
     ];
     const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2);

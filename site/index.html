@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="script.js?v=26" defer></script>
+  <script src="script.js?v=27" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -98,11 +98,11 @@
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="traj-caption">
           <div class="svg-scroll-wrap">
           <div class="svg-scroll">
-            <svg class="concept-svg" id="traj-fig" viewBox="0 0 760 476" role="img" aria-label="A tree of the trajectories a policy can produce. After two steps it reaches a fork: one branch, taken with probability 0.6, almost always ends in a correct answer, and the other, taken with probability 0.4, always ends in an incorrect one. This fork is marked improvable. A second fork further along has a small advantage. Below, three small copies of the tree show where ten resets land. Random resets spread over every state, with two at the improvable state. An imperfect localizer puts five at the improvable state, three at the state before it, and two just after it. The exact oracle puts all ten at the improvable state."></svg>
+            <svg class="concept-svg" id="traj-fig" viewBox="0 0 760 476" role="img" aria-label="A tree of the trajectories a policy can produce. After two steps it reaches a fork: one branch, taken with probability 0.6, almost always ends in a correct answer, and the other, taken with probability 0.4, always ends in an incorrect one. This fork is marked improvable. A second fork further along has a small advantage. Below, three small copies of the tree show where ten resets land. Random resets spread over every state, with two at the improvable state. An imperfect localizer puts five at the improvable state, three at the state before it, and two just after it on the incorrect branch. The exact oracle puts all ten at the improvable state."></svg>
           </div>
           </div>
           <noscript><p>This figure is animated and needs JavaScript.</p></noscript>
-          <figcaption id="traj-caption"><span class="figure-number">The trajectories a policy can produce, and where three methods reset.</span> Each node is a state, and each edge is a possible next thought, drawn as thick as the probability that the policy takes it. The advantage at a node is the success rate of its best branch minus the policy’s own success rate from that node. With ${\tau = 0.25}$, the first fork is improvable and the second is not. The three small trees show the same policy. Shaded states are the accept set of each method, and each dot is one of ten resets.</figcaption>
+          <figcaption id="traj-caption"><span class="figure-number">The trajectories a policy can produce, and where three methods reset.</span> Each node is a state, and each edge is a possible next thought, drawn as thick as the probability that the policy takes it. The advantage at a node is the success rate of its best branch minus the policy’s own success rate from that node. With ${\tau = 0.25}$, the first fork is improvable and the second is not. The three small trees show the same policy. Shaded states are the accept set of each method, and each dot is one of ten resets. A localizer examines a failed trajectory, so its resets lie along the incorrect branch.</figcaption>
         </figure>
 
         <p>In the figure, the policy reaches a fork after two steps. One branch ends in a correct answer nine times in ten, and the other always fails. From the fork, the policy succeeds 54% of the time, so the better branch has an advantage of $0.36$. A second fork further along has an advantage of only $0.10$: the policy already takes the better branch nine times in ten. Everywhere else, no branch changes the outcome.</p>
