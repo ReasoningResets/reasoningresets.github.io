@@ -596,7 +596,7 @@
     const methods = [
       { name: 'Random resets', accept: ['root', 'n1', 'fork', 'good', 'bad', 'mild', 'bad2'],
         samples: { root: 2, n1: 2, fork: 2, good: 1, bad: 1, mild: 1, bad2: 1 } },
-      { name: 'Imperfect localizer', accept: ['n1', 'fork'], samples: { n1: 5, fork: 5 } },
+      { name: 'Imperfect localizer', accept: ['n1', 'fork', 'good', 'bad'], samples: { n1: 3, fork: 5, good: 1, bad: 1 } },
       { name: 'Exact oracle', accept: ['fork'], samples: { fork: 10 } }
     ];
     const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2);
