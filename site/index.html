@@ -385,7 +385,8 @@
         <h2 id="practice">From Theory to Practice</h2>
         <p>The paper realizes both CPI variants for language model post-training, at the level of reasoning steps (thoughts). Random-Reset Policy Optimization (RRPO) corresponds to CPI-RR: it resets to a uniformly random step of a failed trajectory. <a href="srpo/">Self-Reset Policy Optimization</a> (SRPO) corresponds to CPI-CARO, with self-localization of the first erroneous step standing in for the credit-assignment oracle. In both methods, the policy gradient is applied only to the resampled suffix tokens.</p>
         <p>SRPO outperforms GRPO and RRPO across math, science, strategic, commonsense, and coding benchmarks. Self-localization is an imperfect oracle: resets from a clean prefix lead to a correct continuation nearly twice as often as resets from a prefix that already contains the error. See the <a href="srpo/">SRPO page</a> for the method and results.</p>
-        <p>Theorem 1 covers a single CPI step, as in Kakade and Langford (2002). We do not analyze convergence when the policy and the localizer are trained together. Proofs are in the <a href="https://arxiv.org/abs/2605.25507">paper</a>.</p>
+        <p>Theorem 1 covers a single CPI step, as in Kakade and Langford (2002). The next step for the theory is a convergence analysis of credit-aware policy optimization, including the case where the policy and the localizer are trained jointly.</p>
+        <p>In practice, the gap to oracle-guided resets is set by the quality of the localizer, so training a dedicated localizer is a direct way to close it. We also expect targeted resets to matter more as tasks get longer: in long-horizon, agentic, and multi-turn settings, a few decision points determine the outcome, and those are the states worth sampling. Proofs are in the <a href="https://arxiv.org/abs/2605.25507">paper</a>.</p>
       </section>
 
       <section class="citation" aria-labelledby="citation">
