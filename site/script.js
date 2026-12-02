@@ -497,126 +497,120 @@
   }
 
   /* ------------------------------------------------------------------------
-   * Trajectory figure (#traj-fig): states along one failed trajectory.
+   * Tree figure (#traj-fig): the trajectories a policy can produce.
    *
-   * Conceptual model: the policy makes one kind of mistake, at the fourth
-   * thought. A state is the prefix before a thought. The bar at a state is
-   * the advantage of its best next thought, which reaches the threshold tau
-   * only at the state just before the mistake. Shaded bands mark the accept
-   * set of the chosen method.
+   * Each node is a state and each edge a possible next thought, drawn as
+   * thick as the probability that the policy takes it. A leaf is a correct
+   * or an incorrect answer. The value of a node is its chance of ending
+   * correct, and its advantage is the value of its best branch minus its
+   * own. With tau = 0.25, the first fork (advantage 0.36) is improvable and
+   * the second (0.10) is not. Shaded halos mark the accept set, which
+   * narrows with the scroll position.
    * ------------------------------------------------------------------------ */
   const trajFig = document.getElementById('traj-fig');
   if (trajFig) {
     const NS = 'http://www.w3.org/2000/svg';
-    const make = (tag, attrs, parent, text) => {
+    const make = (tag, attrs, text) => {
       const node = document.createElementNS(NS, tag);
       for (const key in attrs) node.setAttribute(key, attrs[key]);
       if (text !== undefined) node.textContent = text;
-      (parent || trajFig).appendChild(node);
+      trajFig.appendChild(node);
       return node;
     };
-    const thoughts = ['₁', '₂', '₃', '₄', '₅', '₆'].map((digit) => `ỹ${digit}`);
-    const STEPS = 6;
-    const ERROR_AT = 4;
-    // The accept set narrows with the scroll position, in three stages:
-    // random resets (every state), an imperfect localizer (the improvable
-    // state and the one before it), and the exact oracle.
+    // depth: steps from the prompt. across: position across the tree, 0 to 1.
+    // visit: probability that the policy reaches the node.
+    const nodes = {
+      root: { depth: 0, across: 0.5, visit: 1 },
+      n1: { depth: 1, across: 0.5, visit: 1 },
+      fork: { depth: 2, across: 0.5, visit: 1, advantage: 0.36 },
+      good: { depth: 3, across: 0.28, visit: 0.6 },
+      bad: { depth: 3, across: 0.78, visit: 0.4 },
+      mild: { depth: 4, across: 0.28, visit: 0.6, advantage: 0.1 },
+      bad2: { depth: 4, across: 0.78, visit: 0.4 },
+      win: { depth: 5, across: 0.14, visit: 0.54, leaf: 'ok' },
+      slip: { depth: 5, across: 0.42, visit: 0.06, leaf: 'bad' },
+      lose: { depth: 5, across: 0.78, visit: 0.4, leaf: 'bad' }
+    };
+    const edges = [
+      ['root', 'n1', 1], ['n1', 'fork', 1], ['fork', 'good', 0.6, '0.6'], ['fork', 'bad', 0.4, '0.4'],
+      ['good', 'mild', 0.6], ['bad', 'bad2', 0.4], ['mild', 'win', 0.54, '0.9'], ['mild', 'slip', 0.06, '0.1'],
+      ['bad2', 'lose', 0.4]
+    ];
     const stages = [
-      'Random resets accept all six states. One of them is improvable, so one sample in six is drawn where it is informative.',
-      'An imperfect localizer accepts the improvable state and, falsely, the state before it. Half of its samples are drawn where they are informative.',
-      'The exact oracle accepts the improvable state and nothing else: its accept set is the improvable set. Every sample is drawn where it is informative.'
+      'Random resets accept every state. Most samples land where no branch is much better than another.',
+      'An imperfect localizer accepts the improvable state and, falsely, the state before it.',
+      'The exact oracle accepts the improvable state and nothing else. Every sample lands where a better branch exists.'
     ];
     const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2);
     const unit = (x) => Math.max(0, Math.min(1, x));
     const stageLabels = Array.from(document.querySelectorAll('[data-traj-stage]'));
     const acceptText = document.getElementById('traj-accept-text');
-    let progress = 0;
     const narrow = window.matchMedia('(max-width: 680px)');
+    let progress = 0;
     let showAccept = () => {};
 
     const build = () => {
       while (trajFig.firstChild) trajFig.removeChild(trajFig.firstChild);
-      // One layout in logical coordinates: `a` runs along the trajectory and
-      // `c` across it. Wide screens map a to x; narrow screens map a to y,
-      // so the trajectory runs down the page.
+      // Narrow screens: the tree grows down the page. Wide: left to right.
       const small = narrow.matches;
-      const L = small
-        ? { vbW: 372, vbH: 312, a0: 26, promptLen: 26, boxLen: 26, gap: 10, outLen: 26,
-            chainC: 6, chainThick: 64, markerC: 86, base: 112, barLen: 130, barW: 14, font: 'traj-math-small' }
-        : { vbW: 760, vbH: 198, a0: 3, promptLen: 62, boxLen: 90, gap: 14, outLen: 54,
-            chainC: 8, chainThick: 36, markerC: 58, base: 150, barLen: 56, barW: 26, font: 'traj-math' };
-      trajFig.setAttribute('viewBox', `0 0 ${L.vbW} ${L.vbH}`);
-      const boxA = (i) => L.a0 + L.promptLen + L.gap + (i - 1) * (L.boxLen + L.gap);
-      const stateA = (h) => boxA(h) - L.gap / 2;
-      const outA = boxA(STEPS + 1);
-      const chainMid = L.chainC + L.chainThick / 2;
-      const rect = (cls, a, c, la, lc) => make('rect', small
-        ? { class: cls, x: c, y: a, width: lc, height: la, rx: 5 }
-        : { class: cls, x: a, y: c, width: la, height: lc, rx: 5 });
-      const line = (cls, a1, c1, a2, c2) => make('path', {
-        class: cls, d: small ? `M${c1} ${a1} L${c2} ${a2}` : `M${a1} ${c1} L${a2} ${c2}`
-      });
-      const label = (cls, a, c, text) => make('text', Object.assign(
-        { class: cls, 'text-anchor': 'middle' }, small ? { x: c, y: a + 4.5 } : { x: a, y: c + 5 }), null, text);
+      const W = small ? 372 : 760;
+      const H = small ? 388 : 292;
+      trajFig.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const at = (n) => (small
+        ? { x: 22 + n.across * 250, y: 30 + n.depth * 64 }
+        : { x: 70 + n.depth * 126, y: 34 + n.across * 216 });
+      const radius = (n) => 4 + 5 * Math.sqrt(n.visit);
 
-      // The failed trajectory.
-      line('c-line', L.a0 + L.promptLen, chainMid, outA, chainMid);
-      rect('c-node-soft', L.a0, L.chainC, L.promptLen, L.chainThick);
-      label(`traj-text ${L.font}`, L.a0 + L.promptLen / 2, chainMid, 'x₀');
-      thoughts.forEach((text, k) => {
-        const i = k + 1;
-        rect(`traj-thought${i === ERROR_AT ? ' error' : ''}`, boxA(i), L.chainC, L.boxLen, L.chainThick);
-        label(`traj-text ${L.font}`, boxA(i) + L.boxLen / 2, chainMid, text);
+      edges.forEach(([from, to, weight, label]) => {
+        const a = at(nodes[from]);
+        const b = at(nodes[to]);
+        const d = small
+          ? `M${a.x} ${a.y} C${a.x} ${(a.y + b.y) / 2} ${b.x} ${(a.y + b.y) / 2} ${b.x} ${b.y}`
+          : `M${a.x} ${a.y} C${(a.x + b.x) / 2} ${a.y} ${(a.x + b.x) / 2} ${b.y} ${b.x} ${b.y}`;
+        make('path', { class: 'tree-edge', d, 'stroke-width': (1 + 4.5 * weight).toFixed(1) });
+        if (label) {
+          const side = nodes[to].across < nodes[from].across ? -1 : 1;
+          make('text', Object.assign({ class: 'svg-loc-tick', 'text-anchor': 'middle' }, small
+            ? { x: (a.x + b.x) / 2 + side * 16, y: (a.y + b.y) / 2 + 1 }
+            : { x: (a.x + b.x) / 2 - 6, y: (a.y + b.y) / 2 + side * 15 + 4 }), label);
+        }
       });
-      rect('c-node-bad', outA, L.chainC, L.outLen, L.chainThick);
-      label('svg-bad-ink', outA + L.outLen / 2, chainMid, '✗');
 
-      // The accept set, as a band behind the bars of the accepted states.
-      const bands = [];
-      for (let h = 1; h <= STEPS; h += 1) {
-        const half = small ? 13 : 20;
-        bands.push(rect('loc-window traj-band', stateA(h) - half, small ? L.base - 6 : L.base - L.barLen - 8, 2 * half, L.barLen + 14));
-      }
+      const halos = {};
+      Object.entries(nodes).forEach(([name, n]) => {
+        const { x, y } = at(n);
+        if (n.leaf) {
+          make('rect', { class: n.leaf === 'ok' ? 'c-node-ok' : 'c-node-bad', x: x - 15, y: y - 12, width: 30, height: 24, rx: 5 });
+          make('text', { class: n.leaf === 'ok' ? 'svg-ok-ink' : 'svg-bad-ink', x, y: y + 5, 'text-anchor': 'middle' }, n.leaf === 'ok' ? '✓' : '✗');
+          return;
+        }
+        halos[name] = make('circle', { class: 'loc-window traj-band', cx: x, cy: y, r: radius(n) + 8 });
+        make('circle', { class: `tree-node${n.advantage >= 0.25 ? ' improvable' : ''}`, cx: x, cy: y, r: radius(n) });
+      });
+
+      const note = (name, lines, cls) => {
+        const { x, y } = at(nodes[name]);
+        lines.forEach((text, i) => make('text', Object.assign({ class: i ? 'svg-loc-tick' : cls }, small
+          ? { x: x + 24, y: y - 2 + i * 16 }
+          : { x: x - (name === 'mild' ? 46 : 0), y: y - 22 - (lines.length - 1 - i) * 16, 'text-anchor': 'middle' }), text));
+      };
+      const root = at(nodes.root);
+      make('text', Object.assign({ class: 'svg-loc-tick' }, small
+        ? { x: root.x + 24, y: root.y + 4 }
+        : { x: root.x, y: root.y - 20, 'text-anchor': 'middle' }), 'prompt');
+      note('fork', ['improvable', 'advantage 0.36'], 'svg-loc-gold');
+      note('mild', ['advantage 0.10'], 'svg-loc-tick');
+
       showAccept = () => {
         const others = 1 - ease(unit((progress - 0.12) / 0.3));
         const before = 1 - ease(unit((progress - 0.6) / 0.28));
-        bands.forEach((band, k) => {
-          const h = k + 1;
-          band.setAttribute('opacity', h === ERROR_AT ? 1 : h === ERROR_AT - 1 ? before : others);
+        Object.entries(halos).forEach(([name, halo]) => {
+          halo.setAttribute('opacity', name === 'fork' ? 1 : name === 'n1' ? before : others);
         });
         const stage = progress < 0.28 ? 0 : progress < 0.74 ? 1 : 2;
         stageLabels.forEach((label) => label.classList.toggle('on', Number(label.dataset.trajStage) === stage));
         if (acceptText && acceptText.textContent !== stages[stage]) acceptText.textContent = stages[stage];
       };
-
-      // Each state, joined to its bar: the advantage of the best next thought.
-      line('loc-axis', stateA(1) - 14, L.base, stateA(STEPS) + 14, L.base);
-      for (let h = 1; h <= STEPS; h += 1) {
-        make('circle', Object.assign({ class: 'traj-marker selected', r: small ? 3.5 : 4 },
-          small ? { cx: L.markerC, cy: stateA(h) } : { cx: stateA(h), cy: L.markerC }));
-        const len = h === ERROR_AT ? L.barLen * 0.86 : L.barLen * 0.09;
-        rect(`traj-bar${h === ERROR_AT ? '' : ' low'}`, stateA(h) - L.barW / 2, small ? L.base : L.base - len, L.barW, len).setAttribute('rx', 0);
-      }
-      const tauC = small ? L.base + L.barLen * 0.62 : L.base - L.barLen * 0.62;
-      line('loc-zero', stateA(1) - 14, tauC, stateA(STEPS) + 14, tauC);
-      if (small) {
-        make('text', { class: 'svg-loc-tick', x: L.chainC + L.chainThick / 2, y: 14, 'text-anchor': 'middle' }, null, 'trajectory');
-        make('text', { class: 'svg-loc-tick', x: L.base, y: 14 }, null, 'advantage of the best next thought');
-        make('text', { class: 'svg-loc-tick', x: tauC, y: stateA(1) - 18, 'text-anchor': 'middle' }, null, 'τ');
-        make('text', { class: 'svg-loc-blue', x: L.vbW, y: stateA(ERROR_AT) + 4, 'text-anchor': 'end' }, null, 'improvable');
-      } else {
-        make('text', { class: 'svg-row-sub', x: 0, y: L.base - L.barLen - 10 }, null, 'advantage of the best next thought');
-        make('text', { class: 'svg-loc-tick', x: stateA(STEPS) + 20, y: tauC + 4 }, null, 'τ');
-        const brace = (from, to, text) => {
-          const a = stateA(from) - 16;
-          const b = stateA(to) + 16;
-          make('path', { class: 'traj-brace', d: `M${a} ${L.base + 10} v6 H${b} v-6` });
-          make('text', { class: 'svg-loc-tick', x: (a + b) / 2, y: L.base + 34, 'text-anchor': 'middle' }, null, text);
-        };
-        brace(1, 3, 'not improvable');
-        brace(4, 4, 'improvable');
-        brace(5, 6, 'not improvable');
-      }
       showAccept();
     };
 
