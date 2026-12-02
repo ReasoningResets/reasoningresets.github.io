@@ -590,31 +590,35 @@
       ['good', 'mild', 0.6], ['bad', 'bad2', 0.4], ['mild', 'win', 0.54, '0.9'], ['mild', 'slip', 0.06, '0.1'],
       ['bad2', 'lose', 0.4]
     ];
-    const stages = [
-      'Random resets accept every state. Most samples land where no branch is much better than another.',
-      'An imperfect localizer accepts the improvable state and, falsely, the state before it.',
-      'The exact oracle accepts the improvable state and nothing else. Every sample lands where a better branch exists.'
+    // Three ways to choose reset states. `accept` lists the states a method
+    // is willing to reset to, and `samples` places ten resets. Random resets
+    // draw a depth uniformly and then a state by its visit probability.
+    const methods = [
+      { name: 'Random resets', accept: ['root', 'n1', 'fork', 'good', 'bad', 'mild', 'bad2'],
+        samples: { root: 2, n1: 2, fork: 2, good: 1, bad: 1, mild: 1, bad2: 1 } },
+      { name: 'Imperfect localizer', accept: ['n1', 'fork'], samples: { n1: 5, fork: 5 } },
+      { name: 'Exact oracle', accept: ['fork'], samples: { fork: 10 } }
     ];
     const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2);
     const unit = (x) => Math.max(0, Math.min(1, x));
-    const stageLabels = Array.from(document.querySelectorAll('[data-traj-stage]'));
-    const acceptText = document.getElementById('traj-accept-text');
     const narrow = window.matchMedia('(max-width: 680px)');
     let progress = 0;
-    let showAccept = () => {};
+    let render = () => {};
 
     const build = () => {
       while (trajFig.firstChild) trajFig.removeChild(trajFig.firstChild);
       // Narrow screens: the tree grows down the page. Wide: left to right.
       const small = narrow.matches;
       const W = small ? 372 : 760;
-      const H = small ? 388 : 292;
+      const TREE_H = small ? 388 : 280;
+      const H = small ? TREE_H + 36 + 3 * 124 : TREE_H + 196;
       trajFig.setAttribute('viewBox', `0 0 ${W} ${H}`);
       const at = (n) => (small
         ? { x: 22 + n.across * 250, y: 30 + n.depth * 64 }
         : { x: 70 + n.depth * 126, y: 34 + n.across * 216 });
       const radius = (n) => 4 + 5 * Math.sqrt(n.visit);
 
+      // The annotated tree.
       edges.forEach(([from, to, weight, label]) => {
         const a = at(nodes[from]);
         const b = at(nodes[to]);
@@ -629,19 +633,15 @@
             : { x: (a.x + b.x) / 2 - 6, y: (a.y + b.y) / 2 + side * 15 + 4 }), label);
         }
       });
-
-      const halos = {};
-      Object.entries(nodes).forEach(([name, n]) => {
+      Object.values(nodes).forEach((n) => {
         const { x, y } = at(n);
         if (n.leaf) {
           make('rect', { class: n.leaf === 'ok' ? 'c-node-ok' : 'c-node-bad', x: x - 15, y: y - 12, width: 30, height: 24, rx: 5 });
           make('text', { class: n.leaf === 'ok' ? 'svg-ok-ink' : 'svg-bad-ink', x, y: y + 5, 'text-anchor': 'middle' }, n.leaf === 'ok' ? '✓' : '✗');
-          return;
+        } else {
+          make('circle', { class: `tree-node${n.advantage >= 0.25 ? ' improvable' : ''}`, cx: x, cy: y, r: radius(n) });
         }
-        halos[name] = make('circle', { class: 'loc-window traj-band', cx: x, cy: y, r: radius(n) + 8 });
-        make('circle', { class: `tree-node${n.advantage >= 0.25 ? ' improvable' : ''}`, cx: x, cy: y, r: radius(n) });
       });
-
       const note = (name, lines, cls) => {
         const { x, y } = at(nodes[name]);
         lines.forEach((text, i) => make('text', Object.assign({ class: i ? 'svg-loc-tick' : cls }, small
@@ -655,24 +655,75 @@
       note('fork', ['improvable', 'advantage 0.36'], 'svg-loc-gold');
       note('mild', ['advantage 0.10'], 'svg-loc-tick');
 
-      showAccept = () => {
-        const others = 1 - ease(unit((progress - 0.12) / 0.3));
-        const before = 1 - ease(unit((progress - 0.6) / 0.28));
-        Object.entries(halos).forEach(([name, halo]) => {
-          halo.setAttribute('opacity', name === 'fork' ? 1 : name === 'n1' ? before : others);
+      // The same tree three times, small, one per method: shaded states are
+      // its accept set, and each dot is one reset.
+      make('text', { class: 'svg-row-title', x: 0, y: TREE_H + 18 }, 'Where each method resets');
+      const rows = methods.map((method, k) => {
+        const box = small
+          ? { x: 8, y: TREE_H + 36 + k * 124, w: 356, h: 124 }
+          : { x: k * 256, y: TREE_H + 34, w: 232, h: 162 };
+        const mid = box.y + (small ? 76 : 92);
+        const span = small ? 44 : 56;
+        const pos = (n) => ({ x: box.x + 10 + n.depth * ((box.w - 26) / 5), y: mid + (n.across - 0.5) * span });
+        make('text', { class: 'cpi-name', x: box.x, y: box.y + 14 }, method.name);
+        const hits = method.samples.fork || 0;
+        const tally = make('text', Object.assign({ class: 'svg-loc-tick' }, small
+          ? { x: box.x + box.w, y: box.y + 14, 'text-anchor': 'end' }
+          : { x: box.x, y: box.y + 32 }), `${hits} of 10 resets at the improvable state`);
+        edges.forEach(([from, to, weight]) => {
+          const a = pos(nodes[from]);
+          const b = pos(nodes[to]);
+          make('path', { class: 'tree-edge', 'stroke-width': (0.8 + 2.4 * weight).toFixed(1),
+            d: `M${a.x} ${a.y} C${(a.x + b.x) / 2} ${a.y} ${(a.x + b.x) / 2} ${b.y} ${b.x} ${b.y}` });
         });
-        const stage = progress < 0.28 ? 0 : progress < 0.74 ? 1 : 2;
-        stageLabels.forEach((label) => label.classList.toggle('on', Number(label.dataset.trajStage) === stage));
-        if (acceptText && acceptText.textContent !== stages[stage]) acceptText.textContent = stages[stage];
+        const halos = method.accept.map((name) => {
+          const { x, y } = pos(nodes[name]);
+          return make('circle', { class: 'loc-window traj-band', cx: x, cy: y, r: 9 });
+        });
+        Object.values(nodes).forEach((n) => {
+          const { x, y } = pos(n);
+          if (n.leaf) make('rect', { class: n.leaf === 'ok' ? 'tree-leaf ok' : 'tree-leaf bad', x: x - 4, y: y - 4, width: 8, height: 8, rx: 2 });
+          else make('circle', { class: `tree-node${n.advantage >= 0.25 ? ' improvable' : ''}`, cx: x, cy: y, r: 4.2 });
+        });
+        // Dots stack in rows of five above the state they land on.
+        const dots = [];
+        Object.entries(method.samples).forEach(([name, count]) => {
+          const { x, y } = pos(nodes[name]);
+          for (let i = 0; i < count; i += 1) {
+            const perRow = Math.min(count, 5);
+            const col = i % 5;
+            dots.push({
+              node: make('circle', { class: `cpi-sample${name === 'fork' ? ' hit' : ''}`, r: 2.7 }),
+              x: x + (col - (perRow - 1) / 2) * 6.6,
+              y: y - 12 - Math.floor(i / 5) * 6.6
+            });
+          }
+        });
+        return { halos, dots, tally };
+      });
+
+      render = () => {
+        rows.forEach((row, k) => {
+          // The three methods play one after another.
+          const u = unit((progress - k * 0.27) / 0.4);
+          row.halos.forEach((halo) => halo.setAttribute('opacity', ease(unit(u / 0.4)).toFixed(3)));
+          row.tally.setAttribute('opacity', ease(unit((u - 0.75) / 0.25)).toFixed(3));
+          row.dots.forEach((dot, i) => {
+            const fall = ease(unit((u - 0.15 - i * 0.035) / 0.4));
+            dot.node.setAttribute('cx', dot.x.toFixed(1));
+            dot.node.setAttribute('cy', (dot.y - (1 - fall) * 26).toFixed(1));
+            dot.node.setAttribute('opacity', unit(fall * 3).toFixed(3));
+          });
+        });
       };
-      showAccept();
+      render();
     };
 
     build();
     const driver = scrollDriven(trajFig, (value) => {
       progress = value;
-      showAccept();
-    }, 2.2);
+      render();
+    }, 3.2);
     narrow.addEventListener?.('change', () => {
       build();
       driver.refresh();

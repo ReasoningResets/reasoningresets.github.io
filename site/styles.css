@@ -787,3 +787,5 @@ footer a { color: var(--muted); text-decoration: none; }
 .tree-edge { fill: none; stroke: #868e96; stroke-linecap: round; }
 .tree-node { fill: #ffffff; stroke: #3b434c; stroke-width: 1.4; }
 .tree-node.improvable { fill: #d9a441; stroke: #7a520a; stroke-width: 1.8; }
+.tree-leaf.ok { fill: #3f8a5a; }
+.tree-leaf.bad { fill: #b0554c; }

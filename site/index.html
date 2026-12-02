@@ -26,7 +26,7 @@
   <meta property="og:image" content="https://reasoningresets.github.io/figures/tree_visualization.png">
   <meta name="twitter:card" content="summary_large_image">
   <title>Credit Assignment with Resets in Language Model Reasoning</title>
-  <link rel="stylesheet" href="styles.css?v=22">
+  <link rel="stylesheet" href="styles.css?v=23">
   <script>
     window.MathJax = {
       tex: {
@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="script.js?v=23" defer></script>
+  <script src="script.js?v=24" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -98,19 +98,15 @@
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="traj-caption">
           <div class="svg-scroll-wrap">
           <div class="svg-scroll">
-            <svg class="concept-svg" id="traj-fig" viewBox="0 0 760 292" role="img" aria-label="A tree of the trajectories a policy can produce. After two steps it reaches a fork: one branch, taken with probability 0.6, almost always ends in a correct answer, and the other, taken with probability 0.4, always ends in an incorrect one. This fork is marked improvable. A second fork further along has a small advantage. Shaded halos mark the states that a method resets to."></svg>
+            <svg class="concept-svg" id="traj-fig" viewBox="0 0 760 476" role="img" aria-label="A tree of the trajectories a policy can produce. After two steps it reaches a fork: one branch, taken with probability 0.6, almost always ends in a correct answer, and the other, taken with probability 0.4, always ends in an incorrect one. This fork is marked improvable. A second fork further along has a small advantage. Below, three small copies of the tree show where ten resets land. Random resets spread over every state, with two at the improvable state. An imperfect localizer splits them between the improvable state and the one before it. The exact oracle puts all ten at the improvable state."></svg>
           </div>
-          </div>
-          <div class="traj-panel">
-            <p class="traj-stages" aria-hidden="true"><span class="swatch-accept"></span><span data-traj-stage="0">random resets</span><span data-traj-stage="1">imperfect localizer</span><span data-traj-stage="2">exact oracle</span></p>
-            <p class="traj-verdict" id="traj-accept-text"></p>
           </div>
           <noscript><p>This figure is animated and needs JavaScript.</p></noscript>
-          <figcaption id="traj-caption"><span class="figure-number">The trajectories a policy can produce.</span> Each node is a state, and each edge is a possible next thought, drawn as thick as the probability that the policy takes it. The advantage at a node is the success rate of its best branch minus the policy’s own success rate from that node. With ${\tau = 0.25}$, the first fork is improvable and the second is not. The shaded halos mark the accept set, the states that a method resets to. As you scroll, it narrows from random resets, to an imperfect localizer, to the exact oracle.</figcaption>
+          <figcaption id="traj-caption"><span class="figure-number">The trajectories a policy can produce, and where three methods reset.</span> Each node is a state, and each edge is a possible next thought, drawn as thick as the probability that the policy takes it. The advantage at a node is the success rate of its best branch minus the policy’s own success rate from that node. With ${\tau = 0.25}$, the first fork is improvable and the second is not. The three small trees show the same policy. Shaded states are the accept set of each method, and each dot is one of ten resets.</figcaption>
         </figure>
 
         <p>In the figure, the policy reaches a fork after two steps. One branch ends in a correct answer nine times in ten, and the other always fails. From the fork, the policy succeeds 54% of the time, so the better branch has an advantage of $0.36$. A second fork further along has an advantage of only $0.10$: the policy already takes the better branch nine times in ten. Everywhere else, no branch changes the outcome.</p>
-        <p>Improvability depends on the policy. The states a method resets to are a choice, and we call that set its <em>accept set</em>. Random resets accept every state. A credit-assignment oracle accepts exactly the improvable states. A practical localizer approximates the oracle: its accept set contains improvable states, and possibly some that are not.</p>
+        <p>Improvability depends on the policy. The states a method resets to are a choice, and we call that set its <em>accept set</em>. Random resets accept every state, so few of their resets reach the improvable one. A credit-assignment oracle accepts exactly the improvable states, so every reset does. A practical localizer approximates the oracle: its accept set contains improvable states, and possibly some that are not.</p>
         <p>The analysis below concerns the first choice, which states to focus on. For the second, one can compare resampled continuations, or use a learned value function.</p>
       </section>
 
