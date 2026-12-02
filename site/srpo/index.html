@@ -76,7 +76,7 @@
         <ul class="overview-list">
           <li>Self-Reset Policy Optimization (SRPO) is an RLVR post-training method that uses <em>resets</em> to improve credit assignment. Given a failed reasoning trajectory, the same policy that produced it identifies its first erroneous step, and training resets to the prefix before that step.</li>
           <li>From the reset state, SRPO samples several continuations and applies the policy gradient <em>only to the resampled suffix tokens</em>. The continuations share their history, so the differences in their rewards assign credit to the steps after the reset.</li>
-          <li>SRPO needs <em>no step-level supervision</em> beyond the outcome reward. It is the practical counterpart of the credit-assignment oracle analyzed on the <a href="../">theory page</a>, where targeting resets at improvable states provably improves on random resets.</li>
+          <li>SRPO needs <em>no external step-level supervision</em>. It is the practical counterpart of the credit-assignment oracle analyzed on the <a href="../">theory page</a>, where targeting resets at improvable states provably improves on random resets.</li>
           <li>Trained on one math dataset, SRPO achieves the best result on six of ten reasoning benchmarks for both Qwen2.5-14B and OLMo-3-7B. On LiveCodeBench, it reaches a higher pass rate than GRPO and random resets, and matches their pass rates in two to three times fewer training steps.</li>
         </ul>
 
