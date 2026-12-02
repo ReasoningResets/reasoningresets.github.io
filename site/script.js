@@ -451,18 +451,49 @@
     build();
     narrow.addEventListener?.('change', build);
 
-    // Until the reader touches a control, scrolling tightens the accept set:
-    // first it rejects non-improvable states, then it misses some improvable
-    // ones. Scrolling back up loosens it again.
+    // Until the reader touches a control, scrolling drives both figures, and
+    // scrolling back up rewinds them. They share one state, so whichever
+    // figure is on screen owns it.
+    const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2);
+    const onScreen = (node) => {
+      if (!node) return false;
+      const box = node.getBoundingClientRect();
+      return box.bottom > 0 && box.top < window.innerHeight;
+    };
+    let owner = '';
+    const drivers = {};
+    // Accept-set figure: reject non-improvable states, then miss some
+    // improvable ones.
     if (locFig) {
-      const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2);
-      scrollDriven(locFig, (progress) => {
-        if (interacted) return;
+      drivers.strip = scrollDriven(locFig, (progress) => {
+        if (interacted || owner !== 'strip') return;
         state.fa = 1 - 0.9 * ease(clamp(progress / 0.62, 0, 1));
         state.miss = 0.35 * ease(clamp((progress - 0.62) / 0.38, 0, 1));
         draw();
       }, 3);
     }
+    // Rectangle figure: start as the strip of random resets, grow to the
+    // exact oracle's square, then settle on an imperfect localizer.
+    if (mapFig) {
+      drivers.map = scrollDriven(mapFig, (progress) => {
+        if (interacted || owner !== 'map') return;
+        const up = ease(clamp(progress / 0.5, 0, 1));
+        const down = ease(clamp((progress - 0.58) / 0.42, 0, 1));
+        const precision = state.p + (1 - state.p) * up - 0.35 * down;
+        const recall = 1 - 0.3 * down;
+        state.miss = 1 - recall;
+        state.fa = clamp((state.p * recall * (1 - precision)) / precision / (1 - state.p), 0, 1);
+        draw();
+      }, 3.5);
+    }
+    const chooseOwner = () => {
+      const next = onScreen(mapFig) ? 'map' : onScreen(locFig) ? 'strip' : owner;
+      if (next === owner) return;
+      owner = next;
+      drivers[owner]?.refresh();
+    };
+    window.addEventListener('scroll', chooseOwner, { passive: true });
+    chooseOwner();
   }
 
   /* ------------------------------------------------------------------------

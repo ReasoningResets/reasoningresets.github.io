@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="script.js?v=20" defer></script>
+  <script src="script.js?v=21" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -85,7 +85,7 @@
         <h2 id="uniform-credit">Uniform Outcome Rewards Obscure Credit</h2>
         <p>In RLVR, a language model generates a multi-step solution and a verifier checks only the final answer. The resulting outcome reward is propagated uniformly across all intermediate steps. On long reasoning tasks, a correct step and the step that derailed the solution therefore receive the same learning signal.</p>
         <p>Resets give a simple way to separate the two. Because the state of an autoregressive model is a prefix of text, the model can return to any earlier point in a trajectory and generate a new continuation from it. Several continuations from the same reset state form a group that shares its history, and the differences in their outcomes are due to what was generated after the reset.</p>
-        <p>A reset therefore has two steps. The first is to decide which state to return to. That choice can be made at random, or by a reasoning step of its own: the model examines the failed trajectory and locates the thought where it went wrong. The second step is to resample from the chosen state. This page is mostly about the first step.</p>
+        <p>A reset has two steps. First, choose the state to return to. This can be done at random, or by a reasoning step in which the model examines its failed trajectory and locates the thought where it went wrong. Second, resample from that state. This page is about the first step.</p>
 
         <figure class="paper-figure concept-figure fits-narrow" aria-labelledby="reset-caption">
           <div class="svg-scroll-wrap">
@@ -203,8 +203,8 @@
         </figure>
 
         <p>The six states fall into three groups. At the first three, the outcome is still open, but it is decided later, and the best next thought gains little. After the erroneous thought, the error is already part of the prefix, and again the best next thought gains little. Only at the state just before the erroneous thought does the outcome depend on the next thought. This is the improvable state: it admits an action that is better by at least $\tau$.</p>
-        <p>Whether a state is improvable is a property of the policy. Which states a method resets to is a choice, and we call the set of states it is willing to reset to its <em>accept set</em>. Random resets accept every state, so one sample in six is drawn at the improvable state. A credit-assignment oracle accepts exactly the improvable states. A localizer that points at the first erroneous thought approximates the oracle: its accept set contains the improvable state, and possibly some states that are not improvable.</p>
-        <p>The analysis below is about this choice of where to sample. How the samples are then turned into a policy update is a separate choice: comparing resampled continuations is one way to estimate the advantage at a state, and a learned value function is another.</p>
+        <p>Improvability depends on the policy. The states a method resets to are a choice, and we call that set its <em>accept set</em>. Random resets accept every state, so one sample in six is drawn at the improvable state. A credit-assignment oracle accepts exactly the improvable states. A localizer that points at the first erroneous thought approximates the oracle: its accept set contains the improvable state, and possibly some states that are not improvable.</p>
+        <p>The analysis below concerns where to sample. How the samples become a policy update is a separate question: one can compare resampled continuations, or use a learned value function.</p>
       </section>
 
       <section aria-labelledby="intuition">
@@ -354,7 +354,7 @@
           $$\frac{(1 - \beta)\,\gamma\,\tau^2\, p_\pi}{16 H R_{\max}},$$
         </div>
         <p>the exact-oracle rate attenuated by precision times recall. CPI-CARO therefore improves on CPI-RR once ${(1 - \beta)\gamma \gtrsim p_\pi}$, and a localizer that accepts states indiscriminately sits exactly at that boundary. Neither $\beta$ nor $p_\nu$ needs to be known to run the method.</p>
-        <p>The condition ${(1 - \beta)\gamma \gtrsim p_\pi}$ has a simple picture. Draw a localizer as a rectangle: as wide as its recall $\gamma$, the share of improvable states that it accepts, and as tall as its precision ${1 - \beta}$, the share of its accepted states that are improvable. The improvement that it guarantees per iteration is proportional to the area of the rectangle.</p>
+        <p>To read the condition ${(1 - \beta)\gamma \gtrsim p_\pi}$, draw a localizer as a rectangle: as wide as its recall $\gamma$, the share of improvable states that it accepts, and as tall as its precision ${1 - \beta}$, the share of its accepted states that are improvable. The improvement that it guarantees per iteration is proportional to the area of the rectangle.</p>
         <p>Random resets are a localizer too. They accept every state, so their recall is $1$, and a share $p_\pi$ of what they accept is improvable, so their precision is $p_\pi$: a full-width strip of height $p_\pi$. The exact oracle fills the whole square. A localizer improves on random resets when its rectangle covers more area than that strip.</p>
 
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="map-caption">
@@ -375,17 +375,17 @@
           </div>
           </div>
           <noscript><p>This figure is interactive and needs JavaScript.</p></noscript>
-          <figcaption id="map-caption"><span class="figure-number">Localizers as rectangles.</span> The blue rectangle is the localizer chosen in the <a href="#intuition">accept-set figure</a>, with width $\gamma$ and height ${1 - \beta}$. Drag its corner to change it. The gray strip is random resets, and the square is the exact oracle. Guaranteed improvement per iteration is proportional to area, and the sample size depends on the height alone. Comparisons hold up to constant factors.</figcaption>
+          <figcaption id="map-caption"><span class="figure-number">Localizers as rectangles.</span> The blue rectangle is a localizer, with width $\gamma$ and height ${1 - \beta}$. As you scroll, it starts as random resets, grows to the exact oracle, and settles on an imperfect localizer. Drag its corner to set it yourself. The gray strip is random resets, and the square is the exact oracle. Guaranteed improvement per iteration is proportional to area, and the sample size depends on the height alone. Comparisons hold up to constant factors.</figcaption>
         </figure>
 
-        <p>Two things follow. When improvable states are rare, the strip is thin, and even a rough localizer covers more area than it. And the two errors are not symmetric: missing improvable states makes the rectangle narrower, which costs improvement only, while falsely accepted states make it shorter, which costs improvement and samples.</p>
+        <p>When improvable states are rare, the strip is thin, and even a rough localizer covers more area than it. The two errors also cost differently. Missing improvable states makes the rectangle narrower, which reduces improvement only. Falsely accepted states make it shorter, which reduces improvement and increases the number of samples.</p>
       </section>
 
       <section aria-labelledby="practice">
         <h2 id="practice">From Theory to Practice</h2>
         <p>The paper realizes both CPI variants for language model post-training, at the level of reasoning steps (thoughts). Random-Reset Policy Optimization (RRPO) corresponds to CPI-RR: it resets to a uniformly random step of a failed trajectory. <a href="srpo/">Self-Reset Policy Optimization</a> (SRPO) corresponds to CPI-CARO, with self-localization of the first erroneous step standing in for the credit-assignment oracle. In both methods, the policy gradient is applied only to the resampled suffix tokens.</p>
-        <p>In our experiments, SRPO outperforms GRPO and RRPO across math, science, strategic, commonsense, and coding benchmarks. Self-localization is an imperfect oracle, and its quality matters: resets from a clean prefix lead to a correct continuation nearly twice as often as resets from a prefix that already contains the error. The <a href="srpo/">SRPO page</a> describes the method and these results.</p>
-        <p>The theory has a clear limit. Theorem 1 establishes the improvement for a single CPI step, as in the original analysis of CPI. The approximate-sampler result characterizes localizer quality at that step, and it does not establish convergence when the policy and the localizer change together. See the <a href="https://arxiv.org/abs/2605.25507">paper</a> for proofs, the tightness construction, and the sampler implementation.</p>
+        <p>SRPO outperforms GRPO and RRPO across math, science, strategic, commonsense, and coding benchmarks. Self-localization is an imperfect oracle: resets from a clean prefix lead to a correct continuation nearly twice as often as resets from a prefix that already contains the error. See the <a href="srpo/">SRPO page</a> for the method and results.</p>
+        <p>Theorem 1 covers a single CPI step, as in Kakade and Langford (2002). We do not analyze convergence when the policy and the localizer are trained together. Proofs are in the <a href="https://arxiv.org/abs/2605.25507">paper</a>.</p>
       </section>
 
       <section class="citation" aria-labelledby="citation">
