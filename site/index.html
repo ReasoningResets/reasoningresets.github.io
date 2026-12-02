@@ -26,7 +26,7 @@
   <meta property="og:image" content="https://reasoningresets.github.io/figures/tree_visualization.png">
   <meta name="twitter:card" content="summary_large_image">
   <title>Credit Assignment with Resets in Language Model Reasoning</title>
-  <link rel="stylesheet" href="styles.css?v=25">
+  <link rel="stylesheet" href="styles.css?v=26">
   <script>
     window.MathJax = {
       tex: {
@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="script.js?v=29" defer></script>
+  <script src="script.js?v=30" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -96,9 +96,16 @@
         <p>At most nodes, the choice of branch makes little difference to how the trajectory ends. At a few, it makes a large one. We call a state <em>improvable</em> when some branch from it is better than the policy’s average choice there by at least a threshold $\tau$.</p>
 
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="traj-caption">
-          <div class="traj-header">
-            <ol class="traj-steps" aria-hidden="true"><li data-traj-stage="0">Random resets</li><li data-traj-stage="1">Imperfect localizer</li><li data-traj-stage="2">Exact oracle</li></ol>
-            <p class="traj-count"><span class="swatch-dot" aria-hidden="true"></span><span id="traj-count"></span></p>
+          <div class="fig-controls single traj-header">
+            <div class="fig-control">
+              <label for="traj-quality">Resets on the improvable state: <output id="traj-count" for="traj-quality">2 of 10</output></label>
+              <p class="fig-hint">How well the reset states are chosen, from random resets through an imperfect localizer to the exact oracle.</p>
+              <div class="slider-row">
+                <span>random</span>
+                <input type="range" id="traj-quality" min="0" max="100" value="0" step="1">
+                <span>oracle</span>
+              </div>
+            </div>
           </div>
           <div class="svg-scroll-wrap">
           <div class="svg-scroll">
@@ -106,7 +113,7 @@
           </div>
           </div>
           <noscript><p>This figure is animated and needs JavaScript.</p></noscript>
-          <figcaption id="traj-caption"><span class="figure-number">The trajectories a policy can produce, and where resets land.</span> Each node is a state, and each edge is a possible next thought, drawn as thick as the probability that the policy takes it. The advantage at a node is the success rate of its best branch minus the policy’s own success rate from that node. With ${\tau = 0.25}$, the first fork is improvable and the second is not. Each dot is one of ten resets, and the shaded states are the accept set. As you scroll, the resets move from where random resets put them, to where an imperfect localizer does, to where the exact oracle does. A localizer examines a failed trajectory, so its resets lie along the incorrect branch.</figcaption>
+          <figcaption id="traj-caption"><span class="figure-number">The trajectories a policy can produce, and where resets land.</span> Each node is a state, and each edge is a possible next thought, drawn as thick as the probability that the policy takes it. The advantage at a node is the success rate of its best branch minus the policy’s own success rate from that node. With ${\tau = 0.25}$, the first fork is improvable and the second is not. Each dot is one of ten resets, and the shaded states are the accept set. The slider runs from random resets, through an imperfect localizer, to the exact oracle, and the resets move with it. A localizer examines a failed trajectory, so its resets lie along the incorrect branch.</figcaption>
         </figure>
 
         <p>In the figure, the policy reaches a fork after two steps. One branch ends in a correct answer nine times in ten, and the other always fails. From the fork, the policy succeeds 54% of the time, so the better branch has an advantage of $0.36$. A second fork further along has an advantage of only $0.10$: the policy already takes the better branch nine times in ten. Everywhere else, no branch changes the outcome.</p>

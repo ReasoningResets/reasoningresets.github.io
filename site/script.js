@@ -607,13 +607,23 @@
       ['n1', 'fork', 'bad'],
       ['fork']
     ];
-    const counts = ['2 of 10 resets land on the improvable state', '5 of 10 resets land on the improvable state', '10 of 10 resets land on the improvable state'];
+    // The slider runs from random resets (0) through an imperfect localizer
+    // (0.5) to the exact oracle (1). Resets move one after another, so the
+    // number on the improvable state rises steadily along the way. Each list
+    // gives the order in which resets move in that half.
+    const order = [[7, 0, 6, 1, 9, 3], [9, 0, 8, 1, 2]];
+    const SPAN = 0.17;
+    const windows = resets.map(() => [null, null]);
+    order.forEach((list, half) => list.forEach((i, k) => {
+      windows[i][half] = half * 0.5 + (k / (list.length - 1)) * (0.5 - SPAN);
+    }));
     const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2);
     const unit = (x) => Math.max(0, Math.min(1, x));
-    const stageLabels = Array.from(document.querySelectorAll('[data-traj-stage]'));
+    const qualityInput = document.getElementById('traj-quality');
     const countText = document.getElementById('traj-count');
+    let quality = 0;
+    let interacted = false;
     const narrow = window.matchMedia('(max-width: 680px)');
-    let progress = 0;
     let render = () => {};
 
     const build = () => {
@@ -699,36 +709,49 @@
       const dots = resets.map(() => make('circle', { class: 'cpi-sample', r: 3.1 }));
 
       render = () => {
-        // Hold on random resets, move to the localizer, hold, move to the oracle.
-        const first = ease(unit((progress - 0.14) / 0.3));
-        const second = ease(unit((progress - 0.58) / 0.3));
+        let onTarget = 0;
         dots.forEach((dot, i) => {
+          const [w1, w2] = windows[i];
+          const first = w1 === null ? (quality >= 0.25 ? 1 : 0) : ease(unit((quality - w1) / SPAN));
+          const second = w2 === null ? (quality >= 0.75 ? 1 : 0) : ease(unit((quality - w2) / SPAN));
           const a = places[0][i];
           const b = places[1][i];
           const c = places[2][i];
           const x = a.x + (b.x - a.x) * first + (c.x - b.x) * second;
           const y = a.y + (b.y - a.y) * first + (c.y - b.y) * second;
-          const stage = second > 0.6 ? 2 : first > 0.6 ? 1 : 0;
+          const stage = second > 0.8 ? 2 : first > 0.8 ? 1 : 0;
+          const hit = resets[i][stage] === 'fork';
+          if (hit) onTarget += 1;
           dot.setAttribute('cx', x.toFixed(1));
           dot.setAttribute('cy', y.toFixed(1));
-          dot.setAttribute('class', `cpi-sample${resets[i][stage] === 'fork' ? ' hit' : ''}`);
+          dot.setAttribute('class', `cpi-sample${hit ? ' hit' : ''}`);
         });
+        // The accept set narrows along with the resets.
+        const narrowed = ease(unit(quality / 0.5));
+        const exact = ease(unit((quality - 0.5) / 0.5));
         Object.entries(halos).forEach(([name, halo]) => {
-          const opacity = accepts[2].includes(name) ? 1 : accepts[1].includes(name) ? 1 - second : 1 - first;
+          const opacity = accepts[2].includes(name) ? 1 : accepts[1].includes(name) ? 1 - exact : 1 - narrowed;
           halo.setAttribute('opacity', opacity.toFixed(3));
         });
-        const stage = second > 0.5 ? 2 : first > 0.5 ? 1 : 0;
-        stageLabels.forEach((label) => label.classList.toggle('on', Number(label.dataset.trajStage) === stage));
-        if (countText && countText.textContent !== counts[stage]) countText.textContent = counts[stage];
+        const text = `${onTarget} of ${resets.length}`;
+        if (countText && countText.textContent !== text) countText.textContent = text;
+        if (qualityInput && !interacted) qualityInput.value = String(Math.round(quality * 100));
       };
       render();
     };
 
     build();
+    // Scrolling moves the slider until the reader takes hold of it.
     const driver = scrollDriven(trajFig, (value) => {
-      progress = value;
+      if (interacted) return;
+      quality = unit((value - 0.05) / 0.9);
       render();
-    }, 3.4);
+    }, 3.6);
+    qualityInput?.addEventListener('input', () => {
+      interacted = true;
+      quality = Number(qualityInput.value) / 100;
+      render();
+    });
     narrow.addEventListener?.('change', () => {
       build();
       driver.refresh();
