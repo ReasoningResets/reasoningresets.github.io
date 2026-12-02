@@ -602,22 +602,31 @@
       ['fork', 'fork', 'fork'], ['fork', 'fork', 'fork'], ['mild', 'fork', 'fork'], ['up', 'fork', 'fork'],
       ['bad', 'bad', 'fork'], ['bad2', 'bad', 'fork']
     ];
-    const accepts = [
-      ['root', 'n1', 'fork', 'mild', 'bad', 'up', 'down', 'bad2'],
-      ['n1', 'fork', 'bad'],
-      ['fork']
-    ];
     // The slider runs from random resets (0) through an imperfect localizer
-    // (0.5) to the exact oracle (1). Resets move one after another, so the
-    // number on the improvable state rises steadily along the way. Each list
-    // gives the order in which resets move in that half.
-    const order = [[7, 0, 6, 1, 9, 3], [9, 0, 8, 1, 2]];
-    const SPAN = 0.17;
+    // (0.5) to the exact oracle (1). Each reset travels along the tree in two
+    // legs, one per half, and the legs overlap so that something is always
+    // moving. `order` lists which resets move in each half, first to last.
+    const order = [[6, 0, 7, 1, 9, 3], [2, 8, 9, 0, 1]];
+    const legStart = [[0.03, 0.04], [0.47, 0.065]];
+    const legSpan = [0.26, 0.22];
     const windows = resets.map(() => [null, null]);
     order.forEach((list, half) => list.forEach((i, k) => {
-      windows[i][half] = half * 0.5 + (k / (list.length - 1)) * (0.5 - SPAN);
+      windows[i][half] = legStart[half][0] + k * legStart[half][1];
     }));
-    const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2);
+    // Resets that share a state stack up in this order, lowest first.
+    const priority = [4, 5, 6, 7, 3, 2, 8, 9, 0, 1];
+    const parent = {};
+    edges.forEach(([from, to]) => { parent[to] = from; });
+    const lineage = (name) => (name ? [name, ...lineage(parent[name])] : []);
+    // States passed on the way from one state to another along the tree.
+    const route = (from, to) => {
+      const up = lineage(from);
+      const down = lineage(to);
+      const meet = up.find((name) => down.includes(name));
+      return [...up.slice(0, up.indexOf(meet) + 1), ...down.slice(0, down.indexOf(meet)).reverse()];
+    };
+    const legs = resets.map((r) => [route(r[0], r[1]), route(r[1], r[2])]);
+    const ease = (u) => u * u * u * (u * (6 * u - 15) + 10);
     const unit = (x) => Math.max(0, Math.min(1, x));
     const qualityInput = document.getElementById('traj-quality');
     const countText = document.getElementById('traj-count');
@@ -678,64 +687,75 @@
         make('text', { class: 'svg-loc-tick', x: mild.x, y: mild.y - 20, 'text-anchor': 'middle' }, 'advantage 0.10');
       }
 
-      // Where the k-th of `count` resets sits beside a state: in rows of five,
-      // on the side of the node that is clear of labels and edges.
-      const slot = (name, k, count) => {
-        const n = nodes[name];
-        const { x, y } = at(n);
-        const perRow = Math.min(count, 5);
-        const col = k % 5;
-        const row = Math.floor(k / 5);
-        const gap = radius(n) + 9;
-        if (small) {
-          const side = n.across > 0.6 ? 1 : -1;
-          return { x: x + side * (gap + col * 7), y: y + (row - (Math.ceil(count / 5) - 1) / 2) * 7 };
-        }
-        const side = name === 'mild' || name === 'up' ? 1 : -1;
-        return { x: x + (col - (perRow - 1) / 2) * 7, y: y + side * (gap + row * 7) };
+      // A point on the edge between two neighbouring states, t of the way
+      // from the first to the second, following the drawn curve.
+      const along = (from, to, t) => {
+        const forward = parent[to] === from;
+        const a = at(nodes[forward ? from : to]);
+        const b = at(nodes[forward ? to : from]);
+        const s = forward ? t : 1 - t;
+        const c1 = small ? { x: a.x, y: (a.y + b.y) / 2 } : { x: (a.x + b.x) / 2, y: a.y };
+        const c2 = small ? { x: b.x, y: (a.y + b.y) / 2 } : { x: (a.x + b.x) / 2, y: b.y };
+        const k = [(1 - s) ** 3, 3 * s * (1 - s) ** 2, 3 * s * s * (1 - s), s ** 3];
+        return { x: k[0] * a.x + k[1] * c1.x + k[2] * c2.x + k[3] * b.x, y: k[0] * a.y + k[1] * c1.y + k[2] * c2.y + k[3] * b.y };
       };
-      // Positions of every reset in each of the three stages.
-      const places = [0, 1, 2].map((stage) => {
-        const seen = {};
-        const total = {};
-        resets.forEach((r) => { total[r[stage]] = (total[r[stage]] || 0) + 1; });
-        return resets.map((r) => {
-          const name = r[stage];
-          const k = seen[name] || 0;
-          seen[name] = k + 1;
-          return slot(name, k, total[name]);
-        });
-      });
-      const dots = resets.map(() => make('circle', { class: 'cpi-sample', r: 3.1 }));
+      // Resets at a state stack away from it, like a column of a histogram,
+      // on the side that is clear of labels and edges.
+      const PITCH = 7.6;
+      const stack = (name) => {
+        const n = nodes[name];
+        const gap = radius(n) + 9.5;
+        if (small) return { dx: n.across > 0.6 ? 1 : -1, dy: 0, gap };
+        return { dx: 0, dy: name === 'mild' || name === 'up' ? 1 : -1, gap };
+      };
+      const dots = resets.map(() => make('circle', { class: 'cpi-sample', r: 3.3 }));
 
       render = () => {
+        // Where each reset is: on the edge from one state to the next, t of
+        // the way along.
+        const where = legs.map((pair, i) => {
+          const active = windows[i][1] !== null && quality >= windows[i][1] ? 1 : 0;
+          const path = pair[active];
+          const start = windows[i][active];
+          if (start === null || path.length < 2) return { from: resets[i][0], to: resets[i][0], t: 0 };
+          const u = ease(unit((quality - start) / legSpan[active])) * (path.length - 1);
+          const k = Math.min(path.length - 2, Math.floor(u));
+          return { from: path[k], to: path[k + 1], t: u - k };
+        });
+        const presence = (i, name) => (where[i].from === name ? 1 - where[i].t : 0) + (where[i].to === name ? where[i].t : 0);
+        // A reset's place in a stack is the number of resets ahead of it there.
+        const rank = (i, name) => {
+          let total = 0;
+          for (const j of priority) {
+            if (j === i) break;
+            total += presence(j, name);
+          }
+          return total;
+        };
         let onTarget = 0;
         dots.forEach((dot, i) => {
-          const [w1, w2] = windows[i];
-          const first = w1 === null ? (quality >= 0.25 ? 1 : 0) : ease(unit((quality - w1) / SPAN));
-          const second = w2 === null ? (quality >= 0.75 ? 1 : 0) : ease(unit((quality - w2) / SPAN));
-          const a = places[0][i];
-          const b = places[1][i];
-          const c = places[2][i];
-          const x = a.x + (b.x - a.x) * first + (c.x - b.x) * second;
-          const y = a.y + (b.y - a.y) * first + (c.y - b.y) * second;
-          const stage = second > 0.8 ? 2 : first > 0.8 ? 1 : 0;
-          const hit = resets[i][stage] === 'fork';
+          const { from, to, t } = where[i];
+          const point = from === to ? at(nodes[from]) : along(from, to, t);
+          const a = stack(from);
+          const b = stack(to);
+          const reach = (side, name) => side.gap + rank(i, name) * PITCH;
+          const x = point.x + (1 - t) * a.dx * reach(a, from) + t * b.dx * reach(b, to);
+          const y = point.y + (1 - t) * a.dy * reach(a, from) + t * b.dy * reach(b, to);
+          const hit = presence(i, 'fork') > 0.85;
           if (hit) onTarget += 1;
-          dot.setAttribute('cx', x.toFixed(1));
-          dot.setAttribute('cy', y.toFixed(1));
+          dot.setAttribute('cx', x.toFixed(2));
+          dot.setAttribute('cy', y.toFixed(2));
           dot.setAttribute('class', `cpi-sample${hit ? ' hit' : ''}`);
         });
-        // The accept set narrows along with the resets.
-        const narrowed = ease(unit(quality / 0.5));
-        const exact = ease(unit((quality - 0.5) / 0.5));
+        // A state stays in the accept set for as long as resets land on it.
         Object.entries(halos).forEach(([name, halo]) => {
-          const opacity = accepts[2].includes(name) ? 1 : accepts[1].includes(name) ? 1 - exact : 1 - narrowed;
-          halo.setAttribute('opacity', opacity.toFixed(3));
+          let held = name === 'fork' ? 1 : name === 'down' ? 1 - ease(unit(quality / 0.3)) : 0;
+          if (!held) resets.forEach((_, i) => { held += presence(i, name); });
+          halo.setAttribute('opacity', Math.min(1, held).toFixed(3));
         });
         const text = `${onTarget} of ${resets.length}`;
         if (countText && countText.textContent !== text) countText.textContent = text;
-        if (qualityInput && !interacted) qualityInput.value = String(Math.round(quality * 100));
+        if (qualityInput && !interacted) qualityInput.value = (quality * 100).toFixed(1);
       };
       render();
     };
@@ -744,9 +764,9 @@
     // Scrolling moves the slider until the reader takes hold of it.
     const driver = scrollDriven(trajFig, (value) => {
       if (interacted) return;
-      quality = unit((value - 0.05) / 0.9);
+      quality = unit((value - 0.04) / 0.92);
       render();
-    }, 3.6);
+    }, 4.2);
     qualityInput?.addEventListener('input', () => {
       interacted = true;
       quality = Number(qualityInput.value) / 100;

@@ -752,7 +752,7 @@ footer a { color: var(--muted); text-decoration: none; }
 #cpi-fig { min-width: 0; }
 .cpi-arc.dim { stroke: #adb5bd; stroke-width: 1.6; }
 .cpi-arc.lit { stroke: #212529; stroke-width: 2.8; }
-.cpi-sample { fill: #5c656e; }
+.cpi-sample { fill: #5c656e; transition: fill 0.3s ease; }
 .cpi-sample.hit { fill: #c98a1b; }
 .cpi-stair { fill: none; stroke-width: 2.2; stroke-linejoin: round; }
 .cpi-stair.rr { stroke: #5c656e; }
