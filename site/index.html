@@ -70,11 +70,6 @@
           <a href="#citation">BibTeX</a>
         </nav>
       </header>
-
-      <section aria-label="Summary">
-        <p>Language models can reason about their own reasoning: given a failed attempt, a model can find where it went wrong, go back to that point, and try again. We show why that is the right place to learn from. Resetting to states where a better action exists takes fewer samples and gains more per update than resetting at random. <a href="srpo/">Self-Reset Policy Optimization</a> (SRPO) puts this into practice.</p>
-      </section>
-
       <section aria-labelledby="uniform-credit">
         <h2 id="uniform-credit">Resets as a Primitive for Credit Assignment</h2>
         <p>Designing sample-efficient learners runs into one of the oldest questions in reinforcement learning: when an outcome arrives only at the end of a long sequence of decisions, which of those decisions should be credited for it? The answer governs how quickly a policy can improve, because improvement is available only at the states where a better action exists, and every sample spent elsewhere says nothing about what to change. Current reinforcement learning with verifiable rewards (RLVR) sidesteps this question, propagating one outcome reward uniformly across every token of a trajectory and relying on rollout volume to separate the decisions that mattered from those that did not.</p>
