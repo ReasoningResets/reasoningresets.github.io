@@ -577,26 +577,27 @@
       root: { depth: 0, across: 0.5, visit: 1 },
       n1: { depth: 1, across: 0.5, visit: 1 },
       fork: { depth: 2, across: 0.5, visit: 1, advantage: 0.36 },
-      good: { depth: 3, across: 0.28, visit: 0.6 },
+      mild: { depth: 3, across: 0.28, visit: 0.6, advantage: 0.1 },
       bad: { depth: 3, across: 0.78, visit: 0.4 },
-      mild: { depth: 4, across: 0.28, visit: 0.6, advantage: 0.1 },
+      up: { depth: 4, across: 0.14, visit: 0.54 },
+      down: { depth: 4, across: 0.42, visit: 0.06 },
       bad2: { depth: 4, across: 0.78, visit: 0.4 },
       win: { depth: 5, across: 0.14, visit: 0.54, leaf: 'ok' },
       slip: { depth: 5, across: 0.42, visit: 0.06, leaf: 'bad' },
       lose: { depth: 5, across: 0.78, visit: 0.4, leaf: 'bad' }
     };
     const edges = [
-      ['root', 'n1', 1], ['n1', 'fork', 1], ['fork', 'good', 0.6, '0.6'], ['fork', 'bad', 0.4, '0.4'],
-      ['good', 'mild', 0.6], ['bad', 'bad2', 0.4], ['mild', 'win', 0.54, '0.9'], ['mild', 'slip', 0.06, '0.1'],
-      ['bad2', 'lose', 0.4]
+      ['root', 'n1', 1], ['n1', 'fork', 1], ['fork', 'mild', 0.6, '0.6'], ['fork', 'bad', 0.4, '0.4'],
+      ['mild', 'up', 0.54, '0.9'], ['mild', 'down', 0.06, '0.1'], ['up', 'win', 0.54], ['down', 'slip', 0.06],
+      ['bad', 'bad2', 0.4], ['bad2', 'lose', 0.4]
     ];
     // Three ways to choose reset states. `accept` lists the states a method
     // is willing to reset to, and `samples` places ten resets. Random resets
     // draw a depth uniformly and then a state by its visit probability.
     const methods = [
-      { name: 'Random resets', accept: ['root', 'n1', 'fork', 'good', 'bad', 'mild', 'bad2'],
-        samples: { root: 2, n1: 2, fork: 2, good: 1, bad: 1, mild: 1, bad2: 1 } },
-      { name: 'Imperfect localizer', accept: ['n1', 'fork', 'good', 'bad'], samples: { n1: 3, fork: 5, good: 1, bad: 1 } },
+      { name: 'Random resets', accept: ['root', 'n1', 'fork', 'mild', 'bad', 'up', 'down', 'bad2'],
+        samples: { root: 2, n1: 2, fork: 2, mild: 1, bad: 1, up: 1, bad2: 1 } },
+      { name: 'Imperfect localizer', accept: ['n1', 'fork', 'mild', 'bad'], samples: { n1: 3, fork: 5, mild: 1, bad: 1 } },
       { name: 'Exact oracle', accept: ['fork'], samples: { fork: 10 } }
     ];
     const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2);
@@ -646,7 +647,7 @@
         const { x, y } = at(nodes[name]);
         lines.forEach((text, i) => make('text', Object.assign({ class: i ? 'svg-loc-tick' : cls }, small
           ? { x: x + 24, y: y - 2 + i * 16 }
-          : { x: x - (name === 'mild' ? 46 : 0), y: y - 22 - (lines.length - 1 - i) * 16, 'text-anchor': 'middle' }), text));
+          : { x, y: y - 22 - (lines.length - 1 - i) * 16, 'text-anchor': 'middle' }), text));
       };
       const root = at(nodes.root);
       make('text', Object.assign({ class: 'svg-loc-tick' }, small
@@ -662,8 +663,8 @@
         const box = small
           ? { x: 8, y: TREE_H + 36 + k * 124, w: 356, h: 124 }
           : { x: k * 256, y: TREE_H + 34, w: 232, h: 162 };
-        const mid = box.y + (small ? 76 : 92);
-        const span = small ? 44 : 56;
+        const mid = box.y + (small ? 78 : 100);
+        const span = small ? 66 : 88;
         const pos = (n) => ({ x: box.x + 10 + n.depth * ((box.w - 26) / 5), y: mid + (n.across - 0.5) * span });
         make('text', { class: 'cpi-name', x: box.x, y: box.y + 14 }, method.name);
         const hits = method.samples.fork || 0;
