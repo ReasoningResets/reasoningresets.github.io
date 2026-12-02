@@ -463,7 +463,7 @@
     const acceptSets = {
       random: { states: [1, 2, 3, 4, 5, 6], text: 'Random resets accept all six states. One of them is improvable, so one sample in six is drawn where it is informative.' },
       oracle: { states: [4], text: 'The exact oracle accepts the improvable state and nothing else: its accept set is the improvable set. Every sample is drawn where it is informative.' },
-      localizer: { states: [4, 5], text: 'This localizer accepts the improvable state and, falsely, the state after it. Half of its samples are drawn where they are informative.' }
+      localizer: { states: [3, 4], text: 'This localizer accepts the improvable state and, falsely, the state before it. Half of its samples are drawn where they are informative.' }
     };
     let accept = 'random';
     const acceptButtons = Array.from(document.querySelectorAll('[data-traj-accept]'));
