@@ -71,14 +71,8 @@
         </nav>
       </header>
 
-      <section aria-labelledby="overview">
-        <h2 id="overview">Overview</h2>
-        <ul class="overview-list">
-          <li>Reinforcement learning with verifiable rewards (RLVR) post-trains language models by assigning a single outcome reward uniformly to every token of a reasoning trajectory. Every step receives <em>identical credit</em>, which obscures the steps that were responsible for the outcome.</li>
-          <li>A <em>reset</em> re-enters a previously visited state and resamples a continuation. Continuations that share a history differ only after the reset state, so differences in their outcomes can be attributed to the decisions made from that state.</li>
-          <li>We analyze where to reset within <em>Conservative Policy Iteration</em> (CPI). A <em>credit-assignment oracle</em> that restricts resets to improvable states reduces sample complexity by a factor of $1/p_\pi^2$ and increases per-iteration improvement by a factor of $1/p_\pi$ relative to random resets, where $p_\pi$ is the on-policy probability of reaching an improvable state.</li>
-          <li><a href="srpo/">Self-Reset Policy Optimization</a> (SRPO) approximates the oracle in practice. The model self-localizes the first erroneous step of a failed trajectory, resets to the prefix before it, and learns from several resampled continuations, with no supervision beyond the outcome reward.</li>
-        </ul>
+      <section aria-label="Summary">
+        <p>When a model learns by going back and trying again, where it goes back to matters. We prove that resetting to states where a better action exists, instead of at random, takes fewer samples and improves the policy more at every step, and that the gain grows the rarer those states are. A model can find such states by reasoning about its own reasoning: it locates where a failed attempt went wrong, backtracks to that point, resamples what follows, and learns from the counterfactual outcomes. This is <a href="srpo/">Self-Reset Policy Optimization</a> (SRPO).</p>
       </section>
 
       <section aria-labelledby="uniform-credit">
