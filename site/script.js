@@ -1,38 +1,51 @@
 (() => {
   'use strict';
 
-  /* Drive an animation from the scroll position, so that it plays forward as
-   * the reader scrolls down past the figure and rewinds as they scroll up.
-   * `apply` receives progress in [0, 1]. Progress starts once most of the
-   * figure is in view and completes before its top reaches the top of the
-   * screen. The value shown eases toward the scroll position, so a mouse
-   * wheel does not make it jump. */
-  const scrollDriven = (element, apply) => {
+  /* Tie an animation to the scroll position. Scrolling sets a target in
+   * [0, 1]: 0 before the figure is in view, 1 once it has been revealed. The
+   * value shown then glides toward the target at a limited speed, so the
+   * animation always plays smoothly, whatever the scrolling is like, and it
+   * runs backward when the reader scrolls back up. `duration` is the shortest
+   * time, in seconds, that a full run may take. */
+  const scrollDriven = (element, apply, duration = 2) => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       apply(1);
       return { refresh: () => apply(1) };
     }
     let target = 0;
-    let shown = -1;
+    let shown = 0;
     let frame = 0;
-    const step = () => {
-      frame = 0;
-      shown = shown < 0 || Math.abs(target - shown) < 0.002 ? target : shown + (target - shown) * 0.2;
+    let last = 0;
+    const step = (now) => {
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+      last = now;
+      const gap = target - shown;
+      const limit = dt / duration;
+      // Ease out over the last stretch; otherwise move at the speed limit.
+      const move = Math.max(-limit, Math.min(limit, gap * (1 - Math.exp(-dt / 0.18))));
+      shown = Math.abs(gap) < 0.0015 ? target : shown + move;
       apply(shown);
-      if (shown !== target) frame = requestAnimationFrame(step);
+      frame = shown === target ? 0 : requestAnimationFrame(step);
     };
     const measure = () => {
       const box = element.getBoundingClientRect();
       const view = window.innerHeight;
-      const start = Math.max(view * 0.45, Math.min(view * 0.8, view - 0.75 * box.height));
-      const end = Math.min(view * 0.1, start - 220);
+      // Start when the top of the figure is well inside the screen. Finish
+      // when its bottom has come into view, or after a good stretch of
+      // scrolling for a short figure.
+      const start = view * 0.7;
+      const end = Math.min(view * 0.95 - box.height, start - Math.max(260, view * 0.35));
       target = Math.max(0, Math.min(1, (start - box.top) / (start - end)));
-      if (!frame) frame = requestAnimationFrame(step);
+      if (!frame && target !== shown) {
+        last = performance.now();
+        frame = requestAnimationFrame(step);
+      }
     };
     window.addEventListener('scroll', measure, { passive: true });
     window.addEventListener('resize', measure);
+    apply(0);
     measure();
-    return { refresh: () => apply(shown < 0 ? target : shown) };
+    return { refresh: () => apply(shown) };
   };
 
   const themeRoot = document.documentElement;
@@ -448,7 +461,7 @@
         state.fa = 1 - 0.9 * ease(clamp(progress / 0.62, 0, 1));
         state.miss = 0.35 * ease(clamp((progress - 0.62) / 0.38, 0, 1));
         draw();
-      });
+      }, 3);
     }
   }
 
@@ -474,15 +487,19 @@
     const thoughts = ['₁', '₂', '₃', '₄', '₅', '₆'].map((digit) => `ỹ${digit}`);
     const STEPS = 6;
     const ERROR_AT = 4;
-    // Accept sets: the states a method is willing to reset to.
-    const acceptSets = {
-      random: { states: [1, 2, 3, 4, 5, 6], text: 'Random resets accept all six states. One of them is improvable, so one sample in six is drawn where it is informative.' },
-      oracle: { states: [4], text: 'The exact oracle accepts the improvable state and nothing else: its accept set is the improvable set. Every sample is drawn where it is informative.' },
-      localizer: { states: [3, 4], text: 'This localizer accepts the improvable state and, falsely, the state before it. Half of its samples are drawn where they are informative.' }
-    };
-    let accept = 'random';
-    const acceptButtons = Array.from(document.querySelectorAll('[data-traj-accept]'));
+    // The accept set narrows with the scroll position, in three stages:
+    // random resets (every state), an imperfect localizer (the improvable
+    // state and the one before it), and the exact oracle.
+    const stages = [
+      'Random resets accept all six states. One of them is improvable, so one sample in six is drawn where it is informative.',
+      'An imperfect localizer accepts the improvable state and, falsely, the state before it. Half of its samples are drawn where they are informative.',
+      'The exact oracle accepts the improvable state and nothing else: its accept set is the improvable set. Every sample is drawn where it is informative.'
+    ];
+    const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2);
+    const unit = (x) => Math.max(0, Math.min(1, x));
+    const stageLabels = Array.from(document.querySelectorAll('[data-traj-stage]'));
     const acceptText = document.getElementById('traj-accept-text');
+    let progress = 0;
     const narrow = window.matchMedia('(max-width: 680px)');
     let showAccept = () => {};
 
@@ -530,10 +547,15 @@
         bands.push(rect('loc-window traj-band', stateA(h) - half, small ? L.base - 6 : L.base - L.barLen - 8, 2 * half, L.barLen + 14));
       }
       showAccept = () => {
-        const chosen = acceptSets[accept];
-        bands.forEach((band, k) => { band.style.display = chosen.states.includes(k + 1) ? '' : 'none'; });
-        acceptButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.trajAccept === accept)));
-        if (acceptText) acceptText.textContent = chosen.text;
+        const others = 1 - ease(unit((progress - 0.12) / 0.3));
+        const before = 1 - ease(unit((progress - 0.6) / 0.28));
+        bands.forEach((band, k) => {
+          const h = k + 1;
+          band.setAttribute('opacity', h === ERROR_AT ? 1 : h === ERROR_AT - 1 ? before : others);
+        });
+        const stage = progress < 0.28 ? 0 : progress < 0.74 ? 1 : 2;
+        stageLabels.forEach((label) => label.classList.toggle('on', Number(label.dataset.trajStage) === stage));
+        if (acceptText && acceptText.textContent !== stages[stage]) acceptText.textContent = stages[stage];
       };
 
       // Each state, joined to its bar: the advantage of the best next thought.
@@ -567,12 +589,15 @@
       showAccept();
     };
 
-    acceptButtons.forEach((button) => button.addEventListener('click', () => {
-      accept = button.dataset.trajAccept;
-      showAccept();
-    }));
     build();
-    narrow.addEventListener?.('change', build);
+    const driver = scrollDriven(trajFig, (value) => {
+      progress = value;
+      showAccept();
+    }, 2.2);
+    narrow.addEventListener?.('change', () => {
+      build();
+      driver.refresh();
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -740,7 +765,7 @@
 
     build();
     // A little past 1 so that the final, held state is reached before the end.
-    const driver = scrollDriven(cpiFig, (progress) => render(progress * ANIM * 1.08));
+    const driver = scrollDriven(cpiFig, (progress) => render(progress * ANIM * 1.08), 6.5);
     narrow.addEventListener?.('change', () => {
       build();
       driver.refresh();

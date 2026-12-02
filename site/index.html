@@ -26,7 +26,7 @@
   <meta property="og:image" content="https://reasoningresets.github.io/figures/tree_visualization.png">
   <meta name="twitter:card" content="summary_large_image">
   <title>Credit Assignment with Resets in Language Model Reasoning</title>
-  <link rel="stylesheet" href="styles.css?v=18">
+  <link rel="stylesheet" href="styles.css?v=20">
   <script>
     window.MathJax = {
       tex: {
@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="script.js?v=17" defer></script>
+  <script src="script.js?v=19" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -85,6 +85,7 @@
         <h2 id="uniform-credit">Uniform Outcome Rewards Obscure Credit</h2>
         <p>In RLVR, a language model generates a multi-step solution and a verifier checks only the final answer. The resulting outcome reward is propagated uniformly across all intermediate steps. On long reasoning tasks, a correct step and the step that derailed the solution therefore receive the same learning signal.</p>
         <p>Resets give a simple way to separate the two. Because the state of an autoregressive model is a prefix of text, the model can return to any earlier point in a trajectory and generate a new continuation from it. Several continuations from the same reset state form a group that shares its history, and the differences in their outcomes are due to what was generated after the reset.</p>
+        <p>A reset therefore has two steps. The first is to decide which state to return to. That choice can be made at random, or by a reasoning step of its own: the model examines the failed trajectory and locates the thought where it went wrong. The second step is to resample from the chosen state. This page is mostly about the first step.</p>
 
         <figure class="paper-figure concept-figure fits-narrow" aria-labelledby="reset-caption">
           <div class="svg-scroll-wrap">
@@ -127,8 +128,8 @@
               </g>
 
               <text class="svg-row-title" x="0" y="150">Reset and resample</text>
-              <text class="svg-row-sub" x="0" y="168">shared prefix, several</text>
-              <text class="svg-row-sub" x="0" y="184">continuations</text>
+              <text class="svg-row-sub" x="0" y="168">choose a reset state,</text>
+              <text class="svg-row-sub" x="0" y="184">then resample from it</text>
               <g>
                 <rect class="c-node-soft" x="170" y="184" width="52" height="34" rx="5"></rect>
                 <text class="svg-node-text" x="196" y="206" text-anchor="middle">x</text>
@@ -138,7 +139,8 @@
                 <text class="svg-node-text" x="372" y="206" text-anchor="middle">y₂</text>
                 <path class="c-line" d="M222 201 H256" marker-end="url(#arrow)"></path>
                 <path class="c-line" d="M310 201 H344" marker-end="url(#arrow)"></path>
-                <text class="svg-ipi-tag-bl" x="372" y="238" text-anchor="middle">reset state</text>
+                <text class="svg-ipi-tag-bl" x="396" y="240" text-anchor="end">1. chosen reset state</text>
+                <text class="svg-ipi-tag-bl" x="548" y="112" text-anchor="middle">2. resampled continuations</text>
 
                 <path class="c-reset" d="M398 201 C414 201 414 141 432 141" marker-end="url(#arrow-reset)"></path>
                 <path class="c-reset" d="M398 201 H432" marker-end="url(#arrow-reset)"></path>
@@ -172,10 +174,10 @@
                 <path class="c-line" d="M574 261 H620" marker-end="url(#arrow)"></path>
               </g>
             </svg>
-            <svg class="concept-svg only-narrow" viewBox="0 0 372 268" role="img" aria-label="Top: a single trajectory in which every step receives the same outcome reward. Bottom: three continuations resampled from a shared reset state, with different outcomes."><defs><marker id="n-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#495057"></path></marker><marker id="n-arrow-reset" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#285e8e"></path></marker></defs><text class="svg-row-title" x="0" y="14">Outcome reward only</text><rect class="c-node-soft" x="4" y="26" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="26" y="46" text-anchor="middle">x</text><rect class="c-node" x="66" y="26" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="88" y="46" text-anchor="middle">y₁</text><path class="c-line" d="M48 41 H64" marker-end="url(#n-arrow)"></path><rect class="c-node" x="128" y="26" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="150" y="46" text-anchor="middle">y₂</text><path class="c-line" d="M110 41 H126" marker-end="url(#n-arrow)"></path><rect class="c-node" x="190" y="26" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="212" y="46" text-anchor="middle">y₃</text><path class="c-line" d="M172 41 H188" marker-end="url(#n-arrow)"></path><rect class="c-node-bad" x="258" y="26" width="104" height="30" rx="5"></rect><text class="svg-bad-ink" x="310" y="46" text-anchor="middle">incorrect</text><path class="c-line" d="M234 41 H256" marker-end="url(#n-arrow)"></path><text class="svg-note-muted" x="186" y="80" text-anchor="middle">Every step receives the same credit.</text><text class="svg-row-title" x="0" y="116">Reset and resample</text><rect class="c-node-soft" x="4" y="176" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="26" y="196" text-anchor="middle">x</text><rect class="c-node-soft" x="66" y="176" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="88" y="196" text-anchor="middle">y₁</text><path class="c-line" d="M48 191 H64" marker-end="url(#n-arrow)"></path><text class="svg-ipi-tag-bl" x="88" y="224" text-anchor="middle">reset state</text><path class="c-reset" d="M110 191 C120 191 118 147 126 147" marker-end="url(#n-arrow-reset)"></path><rect class="c-node" x="128" y="132" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="150" y="152" text-anchor="middle">y₂</text><rect class="c-node" x="190" y="132" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="212" y="152" text-anchor="middle">y₃</text><path class="c-line" d="M172 147 H188" marker-end="url(#n-arrow)"></path><rect class="c-node-ok" x="258" y="132" width="104" height="30" rx="5"></rect><text class="svg-ok-ink" x="310" y="152" text-anchor="middle">correct</text><path class="c-line" d="M234 147 H256" marker-end="url(#n-arrow)"></path><path class="c-reset" d="M110 191 H126" marker-end="url(#n-arrow-reset)"></path><rect class="c-node" x="128" y="176" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="150" y="196" text-anchor="middle">y₂</text><rect class="c-node" x="190" y="176" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="212" y="196" text-anchor="middle">y₃</text><path class="c-line" d="M172 191 H188" marker-end="url(#n-arrow)"></path><rect class="c-node-bad" x="258" y="176" width="104" height="30" rx="5"></rect><text class="svg-bad-ink" x="310" y="196" text-anchor="middle">incorrect</text><path class="c-line" d="M234 191 H256" marker-end="url(#n-arrow)"></path><path class="c-reset" d="M110 191 C120 191 118 235 126 235" marker-end="url(#n-arrow-reset)"></path><rect class="c-node" x="128" y="220" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="150" y="240" text-anchor="middle">y₂</text><rect class="c-node" x="190" y="220" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="212" y="240" text-anchor="middle">y₃</text><path class="c-line" d="M172 235 H188" marker-end="url(#n-arrow)"></path><rect class="c-node-ok" x="258" y="220" width="104" height="30" rx="5"></rect><text class="svg-ok-ink" x="310" y="240" text-anchor="middle">correct</text><path class="c-line" d="M234 235 H256" marker-end="url(#n-arrow)"></path></svg>
+            <svg class="concept-svg only-narrow" viewBox="0 0 372 268" role="img" aria-label="Top: a single trajectory in which every step receives the same outcome reward. Bottom: three continuations resampled from a shared reset state, with different outcomes."><defs><marker id="n-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#495057"></path></marker><marker id="n-arrow-reset" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#285e8e"></path></marker></defs><text class="svg-row-title" x="0" y="14">Outcome reward only</text><rect class="c-node-soft" x="4" y="26" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="26" y="46" text-anchor="middle">x</text><rect class="c-node" x="66" y="26" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="88" y="46" text-anchor="middle">y₁</text><path class="c-line" d="M48 41 H64" marker-end="url(#n-arrow)"></path><rect class="c-node" x="128" y="26" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="150" y="46" text-anchor="middle">y₂</text><path class="c-line" d="M110 41 H126" marker-end="url(#n-arrow)"></path><rect class="c-node" x="190" y="26" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="212" y="46" text-anchor="middle">y₃</text><path class="c-line" d="M172 41 H188" marker-end="url(#n-arrow)"></path><rect class="c-node-bad" x="258" y="26" width="104" height="30" rx="5"></rect><text class="svg-bad-ink" x="310" y="46" text-anchor="middle">incorrect</text><path class="c-line" d="M234 41 H256" marker-end="url(#n-arrow)"></path><text class="svg-note-muted" x="186" y="80" text-anchor="middle">Every step receives the same credit.</text><text class="svg-row-title" x="0" y="116">Choose a reset state, then resample</text><rect class="c-node-soft" x="4" y="176" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="26" y="196" text-anchor="middle">x</text><rect class="c-node-soft" x="66" y="176" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="88" y="196" text-anchor="middle">y₁</text><path class="c-line" d="M48 191 H64" marker-end="url(#n-arrow)"></path><text class="svg-ipi-tag-bl" x="106" y="226" text-anchor="end">1. reset state</text><path class="c-reset" d="M110 191 C120 191 118 147 126 147" marker-end="url(#n-arrow-reset)"></path><rect class="c-node" x="128" y="132" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="150" y="152" text-anchor="middle">y₂</text><rect class="c-node" x="190" y="132" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="212" y="152" text-anchor="middle">y₃</text><path class="c-line" d="M172 147 H188" marker-end="url(#n-arrow)"></path><rect class="c-node-ok" x="258" y="132" width="104" height="30" rx="5"></rect><text class="svg-ok-ink" x="310" y="152" text-anchor="middle">correct</text><path class="c-line" d="M234 147 H256" marker-end="url(#n-arrow)"></path><path class="c-reset" d="M110 191 H126" marker-end="url(#n-arrow-reset)"></path><rect class="c-node" x="128" y="176" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="150" y="196" text-anchor="middle">y₂</text><rect class="c-node" x="190" y="176" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="212" y="196" text-anchor="middle">y₃</text><path class="c-line" d="M172 191 H188" marker-end="url(#n-arrow)"></path><rect class="c-node-bad" x="258" y="176" width="104" height="30" rx="5"></rect><text class="svg-bad-ink" x="310" y="196" text-anchor="middle">incorrect</text><path class="c-line" d="M234 191 H256" marker-end="url(#n-arrow)"></path><path class="c-reset" d="M110 191 C120 191 118 235 126 235" marker-end="url(#n-arrow-reset)"></path><rect class="c-node" x="128" y="220" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="150" y="240" text-anchor="middle">y₂</text><rect class="c-node" x="190" y="220" width="44" height="30" rx="5"></rect><text class="svg-node-text" x="212" y="240" text-anchor="middle">y₃</text><path class="c-line" d="M172 235 H188" marker-end="url(#n-arrow)"></path><rect class="c-node-ok" x="258" y="220" width="104" height="30" rx="5"></rect><text class="svg-ok-ink" x="310" y="240" text-anchor="middle">correct</text><path class="c-line" d="M234 235 H256" marker-end="url(#n-arrow)"></path></svg>
           </div>
           </div>
-          <figcaption id="reset-caption"><span class="figure-number">Uniform outcome reward vs. reset-based sampling.</span> With an outcome reward alone, every step of a trajectory receives the same credit. Resetting to an intermediate state and resampling continuations holds the history fixed, so outcome differences are attributed to the decisions made after the reset.</figcaption>
+          <figcaption id="reset-caption"><span class="figure-number">Uniform outcome reward vs. reset-based sampling.</span> With an outcome reward alone, every step of a trajectory receives the same credit. A reset first chooses an intermediate state to return to, at random or by locating the error in the failed trajectory, and then resamples continuations from it. The history is held fixed, so outcome differences are attributed to the decisions made after the reset.</figcaption>
         </figure>
 
         <p>Not every reset state is equally informative. We argue that a reset is useful for credit assignment when the reset state admits a strictly better action, that is, when it has significant potential for improvement. The next two sections explain why, first on a single trajectory and then for all the states that the policy visits. The rest of the page makes the statement precise.</p>
@@ -187,22 +189,17 @@
         <p>Each prefix of the trajectory is a state, and a reset can return to any of them. The question is which of these states to draw samples from.</p>
 
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="traj-caption">
-          <div class="fig-presets" role="group" aria-label="Accept set">
-            <span><span class="swatch-accept" aria-hidden="true"></span>Accept set of</span>
-            <button type="button" data-traj-accept="random">Random resets</button>
-            <button type="button" data-traj-accept="oracle">Exact oracle</button>
-            <button type="button" data-traj-accept="localizer">An imperfect localizer</button>
-          </div>
           <div class="svg-scroll-wrap">
           <div class="svg-scroll">
             <svg class="concept-svg" id="traj-fig" viewBox="0 0 760 198" role="img" aria-label="A failed trajectory of six thoughts in which the fourth thought is the first error. At each state, a bar shows the advantage of the best next thought against the threshold tau. Only the state before the fourth thought has a bar above the threshold."></svg>
           </div>
           </div>
-          <div class="traj-panel" aria-live="polite">
+          <div class="traj-panel">
+            <p class="traj-stages" aria-hidden="true"><span class="swatch-accept"></span><span data-traj-stage="0">random resets</span><span data-traj-stage="1">imperfect localizer</span><span data-traj-stage="2">exact oracle</span></p>
             <p class="traj-verdict" id="traj-accept-text"></p>
           </div>
           <noscript><p>This figure is interactive and needs JavaScript.</p></noscript>
-          <figcaption id="traj-caption"><span class="figure-number">States along one failed trajectory.</span> The erroneous thought is in red, and each dot is a state, the prefix before a thought. The bars show the advantage of the best next thought at each state, against the threshold $\tau$. The shaded bands mark the accept set, the states that the chosen method resets to. The picture is simplified, with a single possible mistake.</figcaption>
+          <figcaption id="traj-caption"><span class="figure-number">States along one failed trajectory.</span> The erroneous thought is in red, and each dot is a state, the prefix before a thought. The bars show the advantage of the best next thought at each state, against the threshold $\tau$. The shaded bands mark the accept set, the states that a method resets to. As you scroll, it narrows from random resets, to an imperfect localizer, to the exact oracle. The picture is simplified, with a single possible mistake.</figcaption>
         </figure>
 
         <p>The six states fall into three groups. At the first three, the outcome is still open, but it is decided later, and the best next thought gains little. After the erroneous thought, the error is already part of the prefix, and again the best next thought gains little. Only at the state just before the erroneous thought does the outcome depend on the next thought. This is the improvable state: it admits an action that is better by at least $\tau$.</p>
@@ -223,7 +220,7 @@
 
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="localizer-caption">
           <div class="fig-presets" role="group" aria-label="Presets">
-            <span>Jump to</span>
+            <span>Or set it yourself: jump to</span>
             <button type="button" id="loc-preset-random">Random resets</button>
             <button type="button" id="loc-preset-oracle">Exact oracle</button>
           </div>

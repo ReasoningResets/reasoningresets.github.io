@@ -765,3 +765,19 @@ footer a { color: var(--muted); text-decoration: none; }
 .cpi-stair-label.rr { fill: #5c656e; }
 .cpi-stair-label.mid { fill: #3f7fb0; }
 .cpi-stair-label.caro { fill: #285e8e; }
+
+/* Scroll-driven figures: picture first, optional controls after it */
+.interactive-figure { display: flex; flex-direction: column; }
+.interactive-figure > .svg-scroll-wrap { order: 1; }
+.interactive-figure > .traj-panel { order: 2; }
+.interactive-figure > .fig-readouts { order: 2; margin-top: 16px; }
+.interactive-figure > .fig-presets { order: 3; margin-top: 4px; }
+.interactive-figure > .fig-controls { order: 4; }
+.interactive-figure > noscript { order: 5; }
+.interactive-figure > figcaption { order: 6; }
+.traj-stages { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+.traj-stages span[data-traj-stage] { padding-bottom: 2px; border-bottom: 2px solid transparent; transition: color 0.2s ease, border-color 0.2s ease; }
+.traj-stages span[data-traj-stage].on { color: var(--ink); font-weight: 600; border-bottom-color: #285e8e; }
+.traj-stages .swatch-accept { margin-right: -6px; }
+.traj-band { transition: none; }
+.traj-stages { font-size: 12.5px; gap: 4px 11px; }
