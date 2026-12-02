@@ -180,7 +180,7 @@
           <figcaption id="reset-caption"><span class="figure-number">Uniform outcome reward vs. reset-based sampling.</span> With an outcome reward alone, every step of a trajectory receives the same credit. A reset first chooses an intermediate state to return to, at random or by locating the error in the failed trajectory, and then resamples continuations from it. The history is held fixed, so outcome differences are attributed to the decisions made after the reset.</figcaption>
         </figure>
 
-        <p>Not every reset state is equally informative. We argue that a reset is useful for credit assignment when the reset state admits a strictly better action, that is, when it has significant potential for improvement. The next two sections explain why, first on a single trajectory and then for all the states that the policy visits. The rest of the page makes the statement precise.</p>
+        <p>Not every reset state is equally informative. We argue that a reset is useful for credit assignment when the reset state admits a strictly better action, that is, when it has significant potential for improvement. The next two sections explain why, first on a single trajectory and then for all the states that the policy visits.</p>
       </section>
 
       <section aria-labelledby="trajectory">
