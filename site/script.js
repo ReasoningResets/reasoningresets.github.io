@@ -3,20 +3,40 @@
 
   /* Tie an animation to the scroll position. Scrolling sets a target in
    * [0, 1]: 0 before the figure is in view, 1 once it has been revealed. The
-   * value shown then glides toward the target at a limited speed, so the
-   * animation always plays smoothly, whatever the scrolling is like, and it
-   * runs backward when the reader scrolls back up. `duration` is the shortest
-   * time, in seconds, that a full run may take. */
+   * value shown glides toward the target at a limited speed, so the animation
+   * plays smoothly whatever the scrolling is like, and runs backward when the
+   * reader scrolls back up. `duration` is the shortest time, in seconds, that
+   * a full run may take.
+   *
+   * When the reader stops scrolling with the figure on screen, the animation
+   * rests, then replays itself slowly: it eases back to the start and runs
+   * forward again, with a pause at each end. As soon as the reader scrolls,
+   * the value glides from wherever the replay is to the scroll target, so
+   * there is no jump. */
   const scrollDriven = (element, apply, duration = 2) => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       apply(1);
       return { refresh: () => apply(1) };
     }
+    const REST = 3.5;                  // seconds of stillness before a replay
+    const REWIND = Math.max(1.6, duration * 0.7);
+    const FORWARD = Math.max(7, duration * 2.6);
+    const HOLD_START = 0.9;
+    const HOLD_END = 4.5;
+    const smooth = (x) => { const c = Math.max(0, Math.min(1, x)); return c * c * (3 - 2 * c); };
     let target = 0;
     let shown = 0;
     let frame = 0;
     let last = 0;
-    const step = (now) => {
+    let restTimer = 0;
+    let replayFrom = 0;
+    let replayStart = 0;
+    const visible = () => {
+      const box = element.getBoundingClientRect();
+      const view = window.innerHeight;
+      return Math.min(box.bottom, view) - Math.max(box.top, 0) > Math.min(box.height, view) * 0.5;
+    };
+    const follow = (now) => {
       const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
       const gap = target - shown;
@@ -25,7 +45,36 @@
       const move = Math.max(-limit, Math.min(limit, gap * (1 - Math.exp(-dt / 0.18))));
       shown = Math.abs(gap) < 0.0015 ? target : shown + move;
       apply(shown);
-      frame = shown === target ? 0 : requestAnimationFrame(step);
+      frame = shown === target ? 0 : requestAnimationFrame(follow);
+    };
+    const replay = (now) => {
+      if (!visible()) {
+        frame = 0;
+        return;
+      }
+      const cycle = REWIND + HOLD_START + FORWARD + HOLD_END;
+      let t = (now - replayStart) / 1000;
+      const first = t < cycle;
+      t %= cycle;
+      const from = first ? replayFrom : 1;
+      if (t < REWIND) shown = from * (1 - smooth(t / REWIND));
+      else if (t < REWIND + HOLD_START) shown = 0;
+      else if (t < REWIND + HOLD_START + FORWARD) shown = (t - REWIND - HOLD_START) / FORWARD;
+      else shown = 1;
+      apply(shown);
+      frame = requestAnimationFrame(replay);
+    };
+    const rest = () => {
+      restTimer = 0;
+      if (frame) {
+        // Still gliding to the scroll target: check again shortly.
+        restTimer = setTimeout(rest, 800);
+        return;
+      }
+      if (!visible()) return;
+      replayFrom = shown;
+      replayStart = performance.now();
+      frame = requestAnimationFrame(replay);
     };
     const measure = () => {
       const box = element.getBoundingClientRect();
@@ -36,10 +85,15 @@
       const start = view * 0.7;
       const end = Math.min(view * 0.95 - box.height, start - Math.max(260, view * 0.35));
       target = Math.max(0, Math.min(1, (start - box.top) / (start - end)));
-      if (!frame && target !== shown) {
+      // Any scrolling hands control back to the scroll position.
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      if (target !== shown) {
         last = performance.now();
-        frame = requestAnimationFrame(step);
+        frame = requestAnimationFrame(follow);
       }
+      clearTimeout(restTimer);
+      restTimer = setTimeout(rest, REST * 1000);
     };
     window.addEventListener('scroll', measure, { passive: true });
     window.addEventListener('resize', measure);
