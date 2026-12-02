@@ -720,7 +720,7 @@
     let last = 0;
     let frame = 0;
     const tick = (now) => {
-      playhead = (playhead + Math.min(0.05, (now - last) / 1000)) % DURATION;
+      playhead = (playhead + clamp((now - last) / 1000, 0, 0.05)) % DURATION;
       last = now;
       render(playhead);
       frame = requestAnimationFrame(tick);
