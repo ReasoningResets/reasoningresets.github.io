@@ -72,7 +72,7 @@
       </header>
 
       <section aria-label="Summary">
-        <p>Here we discuss how language models can reason about their own reasoning to assign credit directly to the decisions that determined an outcome. A model that can find where a failed attempt went wrong can backtrack to that point, resample what follows, and learn from the counterfactual outcomes. We prove that resetting to such states, where a better action exists, takes fewer samples and improves the policy more at every step than resetting at random, and that the gain grows the rarer those states are. This is the idea behind <a href="srpo/">Self-Reset Policy Optimization</a> (SRPO).</p>
+        <p>Language models can reason about their own reasoning: given a failed attempt, a model can find where it went wrong, go back to that point, and try again. We show why that is the right place to learn from. Resetting to states where a better action exists takes fewer samples and gains more per update than resetting at random. <a href="srpo/">Self-Reset Policy Optimization</a> (SRPO) puts this into practice.</p>
       </section>
 
       <section aria-labelledby="uniform-credit">
