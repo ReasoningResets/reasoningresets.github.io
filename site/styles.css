@@ -781,3 +781,4 @@ footer a { color: var(--muted); text-decoration: none; }
 .traj-stages .swatch-accept { margin-right: -6px; }
 .traj-band { transition: none; }
 .traj-stages { font-size: 12.5px; gap: 4px 11px; }
+.cpi-arc.loop { stroke: #212529; stroke-width: 2.2; }

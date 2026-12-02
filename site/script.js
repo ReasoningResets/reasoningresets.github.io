@@ -673,8 +673,8 @@
       const dy = r * 0.93;
       make('text', { class: 'cpi-sym', x: cx, y: cy - r - 8, 'text-anchor': 'middle' }, 'π');
       make('text', { class: 'cpi-sym', x: cx, y: cy + r + 24, 'text-anchor': 'middle' }, 'Q̂');
-      const estArc = make('path', { class: 'cpi-arc dim', d: `M${cx + dx} ${cy - dy} A${r} ${r} 0 0 1 ${cx + dx} ${cy + dy}`, 'marker-end': 'url(#cpi-head)' });
-      const impArc = make('path', { class: 'cpi-arc dim', d: `M${cx - dx} ${cy + dy} A${r} ${r} 0 0 1 ${cx - dx} ${cy - dy}`, 'marker-end': 'url(#cpi-head)' });
+      const estArc = make('path', { class: 'cpi-arc loop', d: `M${cx + dx} ${cy - dy} A${r} ${r} 0 0 1 ${cx + dx} ${cy + dy}`, 'marker-end': 'url(#cpi-head)' });
+      const impArc = make('path', { class: 'cpi-arc loop', d: `M${cx - dx} ${cy + dy} A${r} ${r} 0 0 1 ${cx - dx} ${cy - dy}`, 'marker-end': 'url(#cpi-head)' });
       const estLabel = make('text', { class: 'svg-row-title', x: cx + r + 10, y: cy + 5 }, 'estimation');
       const impLabel = make('text', { class: 'svg-row-title', x: cx - r - 10, y: cy + 5, 'text-anchor': 'end' }, 'improvement');
       const key = (i, html) => { make('text', { class: 'svg-loc-tick', x: L.key.x, y: L.key.y + i * 19 }).innerHTML = html; };
@@ -720,12 +720,15 @@
         const done = t >= ANIM;
         const k = done ? ITERATIONS - 1 : clamp(Math.floor(t / ITER_TIME), 0, ITERATIONS - 1);
         const u = done ? ITER_TIME : t - k * ITER_TIME;
-        const landing = !done && u < 1.1;
-        const rising = !done && u >= 1.1 && u < 2.0;
-        estArc.setAttribute('class', `cpi-arc ${landing ? 'lit' : 'dim'}`);
-        impArc.setAttribute('class', `cpi-arc ${rising ? 'lit' : 'dim'}`);
-        estLabel.setAttribute('opacity', landing || done ? 1 : 0.45);
-        impLabel.setAttribute('opacity', rising || done ? 1 : 0.45);
+        // The two arcs take turns, fading in and out without a hard switch.
+        const soft = (x) => { const c = clamp(x, 0, 1); return c * c * (3 - 2 * c); };
+        const settled = soft((t - ANIM) / (ANIM * 0.06));
+        const est = Math.max(settled, soft(u / 0.35) * (1 - soft((u - 0.9) / 0.4)));
+        const imp = Math.max(settled, soft((u - 0.9) / 0.4) * (1 - soft((u - 1.9) / 0.5)));
+        estArc.setAttribute('opacity', (0.28 + 0.72 * est).toFixed(3));
+        impArc.setAttribute('opacity', (0.28 + 0.72 * imp).toFixed(3));
+        estLabel.setAttribute('opacity', (0.45 + 0.55 * est).toFixed(3));
+        impLabel.setAttribute('opacity', (0.45 + 0.55 * imp).toFixed(3));
         counter.textContent = `Iteration ${k + 1} of ${ITERATIONS}`;
         const grow = ease(clamp((u - 1.1) / 0.8, 0, 1));
         const fade = done ? 1 : 1 - clamp((u - 2.45) / 0.3, 0, 1);
