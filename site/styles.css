@@ -747,3 +747,13 @@ footer a { color: var(--muted); text-decoration: none; }
 .cpi-name.blue { fill: #285e8e; }
 .svg-loc-gold { font-size: 12px; font-weight: 600; fill: #8a5f10; }
 .cpi-key { font-weight: 650; fill: var(--ink); }
+
+/* Animated CPI figure */
+#cpi-fig { min-width: 0; }
+.cpi-arc.dim { stroke: #adb5bd; stroke-width: 1.6; }
+.cpi-arc.lit { stroke: #212529; stroke-width: 2.8; }
+.cpi-sample { fill: #5c656e; }
+.cpi-sample.hit { fill: #c98a1b; }
+.cpi-stair { fill: none; stroke-width: 2.2; stroke-linejoin: round; }
+.cpi-stair.rr { stroke: #5c656e; }
+.cpi-stair.caro { stroke: #285e8e; }
