@@ -26,7 +26,7 @@
   <meta property="og:image" content="https://reasoningresets.github.io/figures/tree_visualization.png">
   <meta name="twitter:card" content="summary_large_image">
   <title>Credit Assignment with Resets in Language Model Reasoning</title>
-  <link rel="stylesheet" href="styles.css?v=17">
+  <link rel="stylesheet" href="styles.css?v=18">
   <script>
     window.MathJax = {
       tex: {
@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="script.js?v=16" defer></script>
+  <script src="script.js?v=17" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -296,11 +296,11 @@
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="cpi-caption">
           <div class="svg-scroll-wrap">
           <div class="svg-scroll">
-            <svg class="concept-svg" id="cpi-fig" viewBox="0 0 760 300" role="img" aria-label="An animation of three iterations of conservative policy iteration. In each iteration, reset samples land on the line of visited states and the update then rises where they landed: everywhere, by a small step, for CPI-RR, and only on the improvable states, by a larger step, for CPI-CARO. A staircase shows the guaranteed improvement in return after each iteration, with larger steps for CPI-CARO."></svg>
+            <svg class="concept-svg" id="cpi-fig" viewBox="0 0 760 316" role="img" aria-label="An animation of three iterations of conservative policy iteration for three samplers: random resets, an imperfect localizer, and the exact oracle. In each iteration, reset samples land on the line of visited states and the update then rises where they landed. A staircase shows the guaranteed improvement in return after each iteration, smallest for random resets and largest for the exact oracle."></svg>
           </div>
           </div>
           <noscript><p>This figure is animated and needs JavaScript.</p></noscript>
-          <figcaption id="cpi-caption"><span class="figure-number">Three iterations of conservative policy iteration, with and without the oracle.</span> Each iteration has two phases. In estimation, reset samples (dots) land on visited states, and rollouts from them give $\hat{Q}$. In improvement, the policy is mixed with the greedy policy $\hat{\pi}^+$ by a step size $\hat{\alpha}$ (bars). CPI-RR samples and updates every state, with a small step size. CPI-CARO samples and updates only the improvable states, with a step size $1/p_\pi$ times larger. The staircase adds the improvement that Theorem 1 guarantees for each iteration. The picture is schematic: it holds the coverage fixed across iterations and makes no claim about convergence.</figcaption>
+          <figcaption id="cpi-caption"><span class="figure-number">Three iterations of conservative policy iteration, from random resets to the oracle.</span> Each iteration has two phases. In estimation, reset samples (dots) land on visited states, and rollouts from them give $\hat{Q}$. In improvement, the policy is mixed with the greedy policy $\hat{\pi}^+$ by a step size $\hat{\alpha}$ (bars). CPI-RR samples and updates every state, with a small step size. With the exact oracle, CPI-CARO samples and updates only the improvable states, with a step size $1/p_\pi$ times larger. An imperfect localizer lies in between: it misses some improvable states and falsely accepts some others, which shortens its step. The staircase adds the improvement that Theorem 1 guarantees for each iteration. The picture is schematic: it holds the coverage and the quality of the localizer fixed across iterations, and makes no claim about convergence.</figcaption>
         </figure>
 
         <div class="observation-box" role="note" aria-label="Theorem 1: sample complexity and per-iteration improvement">

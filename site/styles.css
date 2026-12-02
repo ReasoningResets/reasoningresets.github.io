@@ -757,3 +757,11 @@ footer a { color: var(--muted); text-decoration: none; }
 .cpi-stair { fill: none; stroke-width: 2.2; stroke-linejoin: round; }
 .cpi-stair.rr { stroke: #5c656e; }
 .cpi-stair.caro { stroke: #285e8e; }
+.cpi-name.rr { fill: var(--ink); }
+.cpi-name.mid { fill: #3f7fb0; }
+.cpi-name.caro { fill: #285e8e; }
+.cpi-stair.mid { stroke: #5b9bd0; stroke-dasharray: 5 3; }
+.cpi-stair-label { font-size: 12px; font-weight: 600; }
+.cpi-stair-label.rr { fill: #5c656e; }
+.cpi-stair-label.mid { fill: #3f7fb0; }
+.cpi-stair-label.caro { fill: #285e8e; }

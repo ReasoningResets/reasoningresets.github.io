@@ -1,6 +1,40 @@
 (() => {
   'use strict';
 
+  /* Drive an animation from the scroll position, so that it plays forward as
+   * the reader scrolls down past the figure and rewinds as they scroll up.
+   * `apply` receives progress in [0, 1]. Progress starts once most of the
+   * figure is in view and completes before its top reaches the top of the
+   * screen. The value shown eases toward the scroll position, so a mouse
+   * wheel does not make it jump. */
+  const scrollDriven = (element, apply) => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      apply(1);
+      return { refresh: () => apply(1) };
+    }
+    let target = 0;
+    let shown = -1;
+    let frame = 0;
+    const step = () => {
+      frame = 0;
+      shown = shown < 0 || Math.abs(target - shown) < 0.002 ? target : shown + (target - shown) * 0.2;
+      apply(shown);
+      if (shown !== target) frame = requestAnimationFrame(step);
+    };
+    const measure = () => {
+      const box = element.getBoundingClientRect();
+      const view = window.innerHeight;
+      const start = Math.max(view * 0.45, Math.min(view * 0.8, view - 0.75 * box.height));
+      const end = Math.min(view * 0.1, start - 220);
+      target = Math.max(0, Math.min(1, (start - box.top) / (start - end)));
+      if (!frame) frame = requestAnimationFrame(step);
+    };
+    window.addEventListener('scroll', measure, { passive: true });
+    window.addEventListener('resize', measure);
+    measure();
+    return { refresh: () => apply(shown < 0 ? target : shown) };
+  };
+
   const themeRoot = document.documentElement;
   const themeToggle = document.getElementById('theme-toggle');
   const applyTheme = (theme) => {
@@ -380,12 +414,8 @@
       if (strip) strip();
       if (map) map();
     };
-    let sweepFrame = 0;
     let interacted = false;
-    const stopSweep = () => {
-      if (sweepFrame) cancelAnimationFrame(sweepFrame);
-      sweepFrame = 0;
-    };
+    const stopSweep = () => {};
     function userActed() {
       interacted = true;
       stopSweep();
@@ -408,32 +438,17 @@
     build();
     narrow.addEventListener?.('change', build);
 
-    // The first time the figure is seen, tighten the accept set once: first
-    // reject non-improvable states, then let it miss some improvable ones.
-    if (locFig && !reducedMotion && 'IntersectionObserver' in window) {
+    // Until the reader touches a control, scrolling tightens the accept set:
+    // first it rejects non-improvable states, then it misses some improvable
+    // ones. Scrolling back up loosens it again.
+    if (locFig) {
       const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2);
-      const sweep = () => {
-        let start = 0;
-        const tick = (now) => {
-          if (interacted) return;
-          if (!start) start = now;
-          const t = now - start;
-          const a = ease(clamp((t - 800) / 3600, 0, 1));
-          const b = ease(clamp((t - 5000) / 2200, 0, 1));
-          state.fa = 1 - 0.9 * a;
-          state.miss = 0.35 * b;
-          draw();
-          sweepFrame = t < 7300 ? requestAnimationFrame(tick) : 0;
-        };
-        sweepFrame = requestAnimationFrame(tick);
-      };
-      const observer = new IntersectionObserver((entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          observer.disconnect();
-          if (!interacted) sweep();
-        }
-      }, { threshold: 0.4 });
-      observer.observe(locFig);
+      scrollDriven(locFig, (progress) => {
+        if (interacted) return;
+        state.fa = 1 - 0.9 * ease(clamp(progress / 0.62, 0, 1));
+        state.miss = 0.35 * ease(clamp((progress - 0.62) / 0.38, 0, 1));
+        draw();
+      });
     }
   }
 
@@ -563,11 +578,14 @@
   /* ------------------------------------------------------------------------
    * CPI figure (#cpi-fig): three iterations of conservative policy iteration.
    *
-   * Each iteration plays two phases. Estimation: reset samples land on the
+   * Each iteration has two phases. Estimation: reset samples land on the
    * line of visited states. Improvement: the update rises where they landed.
-   * CPI-RR uses every state with a small step; CPI-CARO uses the improvable
-   * states with a larger one. A staircase accumulates the per-iteration
-   * improvement. Schematic: coverage is held fixed across iterations.
+   * Three samplers are compared: random resets, an imperfect localizer, and
+   * the exact oracle. A staircase accumulates the improvement that Theorem 1
+   * guarantees per iteration, which is proportional to p_pi, to
+   * (1 - beta) * gamma, and to 1, in that order. Schematic: coverage and
+   * localizer quality are held fixed across iterations. The animation is
+   * driven by the scroll position.
    * ------------------------------------------------------------------------ */
   const cpiFig = document.getElementById('cpi-fig');
   if (cpiFig) {
@@ -581,15 +599,28 @@
     };
     const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
     const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2);
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const narrow = window.matchMedia('(max-width: 680px)');
     const PI_HAT = 'π<tspan dx="-7.5" dy="-2.5">ˆ</tspan><tspan dx="2" dy="2.5">⁺</tspan>';
-    const COVERAGE = 0.16;
+    const COVERAGE = 0.16;   // p_pi
+    const RECALL = 0.75;     // gamma of the imperfect localizer
+    const PRECISION = 0.6;   // 1 - beta of the imperfect localizer
+    const FOUND = COVERAGE * RECALL;                       // improvable mass it accepts
+    const FALSE_MASS = (FOUND * (1 - PRECISION)) / PRECISION; // non-improvable mass it accepts
     const ITERATIONS = 3;
-    const SAMPLES = 8;
+    const SAMPLES = 10;
     const ITER_TIME = 2.8;
-    const HOLD = 5;
-    const DURATION = ITERATIONS * ITER_TIME + HOLD;
+    const ANIM = ITERATIONS * ITER_TIME;
+    // Each sampler: where it accepts states, how far it steps (relative to the
+    // oracle), and the improvement it is guaranteed (relative to the oracle).
+    const samplers = [
+      { name: 'CPI-RR', short: 'random resets', cls: 'rr', segments: [[0, 1]], step: COVERAGE, gain: COVERAGE,
+        place: (u) => u },
+      { name: 'CPI-CARO, imperfect localizer', short: 'imperfect localizer', cls: 'mid',
+        segments: [[0, FOUND], [COVERAGE, COVERAGE + FALSE_MASS]], step: PRECISION, gain: PRECISION * RECALL,
+        place: (u, i) => (i % 5 < 3 ? u * FOUND : COVERAGE + u * FALSE_MASS) },
+      { name: 'CPI-CARO, exact oracle', short: 'exact oracle', cls: 'caro', segments: [[0, COVERAGE]], step: 1, gain: 1,
+        place: (u) => u * COVERAGE }
+    ];
     // Deterministic sample positions in [0, 1), one set per iteration.
     let seed = 7;
     const rand = () => {
@@ -604,10 +635,10 @@
       while (cpiFig.firstChild) cpiFig.removeChild(cpiFig.firstChild);
       const small = narrow.matches;
       const L = small
-        ? { vbW: 372, vbH: 766, loop: { cx: 186, cy: 78, r: 50 }, key: { x: 4, y: 186 },
-            strip: { x: 4, y: 304, w: 364 }, stair: { x: 40, y: 722, w: 300, h: 130, titleY: 574 } }
-        : { vbW: 760, vbH: 306, loop: { cx: 168, cy: 92, r: 56 }, key: { x: 0, y: 200 },
-            strip: { x: 336, y: 26, w: 220 }, stair: { x: 612, y: 256, w: 140, h: 184, titleY: 26 } };
+        ? { vbW: 372, vbH: 806, loop: { cx: 186, cy: 78, r: 50 }, key: { x: 4, y: 186 },
+            strip: { x: 4, y: 304, w: 364 }, stair: { x: 40, y: 762, w: 300, h: 130, titleY: 614 } }
+        : { vbW: 760, vbH: 316, loop: { cx: 168, cy: 92, r: 56 }, key: { x: 0, y: 200 },
+            strip: { x: 336, y: 26, w: 220 }, stair: { x: 612, y: 264, w: 140, h: 192, titleY: 26 } };
       cpiFig.setAttribute('viewBox', `0 0 ${L.vbW} ${L.vbH}`);
       make('defs', {}).innerHTML = '<marker id="cpi-head" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="context-stroke"></path></marker>';
 
@@ -627,45 +658,42 @@
       key(2, `<tspan class="cpi-key">α̂</tspan>  step size: π ← (1 − α̂) π + α̂ ${PI_HAT}`);
       const counter = make('text', { class: 'svg-loc-blue', x: L.key.x, y: L.key.y + 3 * 19 + 8 }, '');
 
-      // Two strips over the visited states.
+      // One strip of visited states per sampler.
       const S = L.strip;
-      const BAR_LOW = 7;
-      const BAR_HIGH = BAR_LOW / COVERAGE;
+      const BAR_HIGH = 34;
       make('text', { class: 'svg-row-title', x: S.x, y: S.y - 10 }, 'One update, over the visited states');
-      const rows = [
-        { name: 'CPI-RR', cls: 'cpi-name', base: S.y + 92, span: 1, height: BAR_LOW, note: 'every state, small α̂' },
-        { name: 'CPI-CARO', cls: 'cpi-name blue', base: S.y + 204, span: COVERAGE, height: BAR_HIGH, note: 'improvable states, larger α̂' }
-      ].map((row) => {
-        make('text', { class: row.cls, x: S.x, y: row.base - BAR_HIGH - 22 }, row.name);
-        make('text', { class: 'svg-loc-tick', x: S.x + S.w, y: row.base - BAR_HIGH - 22, 'text-anchor': 'end' }, row.note);
-        const bar = make('rect', { class: 'cpi-move', x: S.x, y: row.base, width: S.w * row.span, height: 0 });
-        make('path', { class: 'loc-axis', d: `M${S.x} ${row.base} H${S.x + S.w}` });
-        make('path', { class: 'cpi-improvable', d: `M${S.x} ${row.base + 6} H${S.x + COVERAGE * S.w}` });
-        const dots = Array.from({ length: SAMPLES }, () => make('circle', { class: 'cpi-sample', r: 3.2 }));
-        return Object.assign(row, { bar, dots });
+      const rows = samplers.map((sampler, n) => {
+        const base = S.y + 72 + n * 86;
+        make('text', { class: `cpi-name ${sampler.cls}`, x: S.x, y: base - BAR_HIGH - 12 }, sampler.name);
+        const bars = sampler.segments.map(([from, to]) =>
+          make('rect', { class: 'cpi-move', x: S.x + from * S.w, y: base, width: (to - from) * S.w, height: 0 }));
+        make('path', { class: 'loc-axis', d: `M${S.x} ${base} H${S.x + S.w}` });
+        make('path', { class: 'cpi-improvable', d: `M${S.x} ${base + 6} H${S.x + COVERAGE * S.w}` });
+        const dots = Array.from({ length: SAMPLES }, () => make('circle', { class: 'cpi-sample', r: 3 }));
+        return { sampler, base, bars, dots, height: Math.max(5, BAR_HIGH * sampler.step) };
       });
-      make('text', { class: 'svg-loc-gold', x: S.x, y: rows[1].base + 22 }, 'improvable');
-      make('text', { class: 'svg-loc-tick', x: S.x + S.w, y: rows[1].base + 22, 'text-anchor': 'end' }, 'visited states');
+      const lastBase = rows[rows.length - 1].base;
+      make('text', { class: 'svg-loc-gold', x: S.x, y: lastBase + 22 }, 'improvable');
+      make('text', { class: 'svg-loc-tick', x: S.x + S.w, y: lastBase + 22, 'text-anchor': 'end' }, 'visited states');
 
       // The staircase of guaranteed improvement.
       const T = L.stair;
-      make('text', { class: 'svg-row-title', x: small ? 4 : T.x - 26, y: T.titleY - 10 + (small ? 0 : 0) }, small ? 'Guaranteed improvement, added up' : 'Return, added up');
+      make('text', { class: 'svg-row-title', x: small ? 4 : T.x - 26, y: T.titleY - 10 }, small ? 'Guaranteed improvement, added up' : 'Return, added up');
       make('path', { class: 'loc-axis', d: `M${T.x} ${T.y - T.h} V${T.y} H${T.x + T.w}` });
       make('text', { class: 'svg-loc-tick', x: T.x + T.w / 2, y: T.y + 36, 'text-anchor': 'middle' }, 'iteration');
-      for (let k = 1; k <= ITERATIONS; k += 1) {
-        make('text', { class: 'svg-loc-tick', x: T.x + (k * T.w) / (ITERATIONS + 0.5), y: T.y + 18, 'text-anchor': 'middle' }, String(k));
-      }
       const stepW = T.w / (ITERATIONS + 0.5);
-      const RISE_LOW = (T.h * 0.9 * COVERAGE) / ITERATIONS;
-      const RISE_HIGH = (T.h * 0.9) / ITERATIONS;
-      const stairs = [
-        { path: make('path', { class: 'cpi-stair rr', d: '' }), rise: RISE_LOW, label: make('text', { class: 'svg-loc-tick' }, 'CPI-RR') },
-        { path: make('path', { class: 'cpi-stair caro', d: '' }), rise: RISE_HIGH, label: make('text', { class: 'svg-loc-blue', 'text-anchor': 'end' }, 'CPI-CARO') }
-      ];
+      for (let k = 1; k <= ITERATIONS; k += 1) {
+        make('text', { class: 'svg-loc-tick', x: T.x + k * stepW, y: T.y + 18, 'text-anchor': 'middle' }, String(k));
+      }
+      const stairs = samplers.map((sampler) => ({
+        rise: ((T.h * 0.88) / ITERATIONS) * sampler.gain,
+        path: make('path', { class: `cpi-stair ${sampler.cls}`, d: '' }),
+        label: make('text', { class: `cpi-stair-label ${sampler.cls}`, x: T.x + T.w, 'text-anchor': 'end' }, sampler.short)
+      }));
 
       render = (t) => {
-        const done = t >= ITERATIONS * ITER_TIME;
-        const k = done ? ITERATIONS - 1 : Math.floor(t / ITER_TIME);
+        const done = t >= ANIM;
+        const k = done ? ITERATIONS - 1 : clamp(Math.floor(t / ITER_TIME), 0, ITERATIONS - 1);
         const u = done ? ITER_TIME : t - k * ITER_TIME;
         const landing = !done && u < 1.1;
         const rising = !done && u >= 1.1 && u < 2.0;
@@ -678,14 +706,16 @@
         const fade = done ? 1 : 1 - clamp((u - 2.45) / 0.3, 0, 1);
         rows.forEach((row) => {
           const h = row.height * grow;
-          row.bar.setAttribute('y', (row.base - h).toFixed(1));
-          row.bar.setAttribute('height', h.toFixed(1));
-          row.bar.setAttribute('opacity', fade);
+          row.bars.forEach((bar) => {
+            bar.setAttribute('y', (row.base - h).toFixed(1));
+            bar.setAttribute('height', h.toFixed(1));
+            bar.setAttribute('opacity', fade);
+          });
           row.dots.forEach((dot, i) => {
-            const fall = ease(clamp((u - i * 0.05) / 0.75, 0, 1));
-            const at = positions[k][i] * row.span;
+            const fall = ease(clamp((u - i * 0.04) / 0.75, 0, 1));
+            const at = row.sampler.place(positions[k][i], i);
             dot.setAttribute('cx', (S.x + at * S.w).toFixed(1));
-            dot.setAttribute('cy', (row.base - 4 - (1 - fall) * (BAR_HIGH + 6)).toFixed(1));
+            dot.setAttribute('cy', (row.base - 4 - (1 - fall) * (BAR_HIGH + 2)).toFixed(1));
             dot.setAttribute('class', `cpi-sample${at < COVERAGE ? ' hit' : ''}`);
             dot.setAttribute('opacity', Math.min(clamp(u / 0.15, 0, 1), fade) * (grow > 0.98 ? 0.55 : 1));
           });
@@ -693,58 +723,27 @@
         stairs.forEach((stair) => {
           let d = `M${T.x} ${T.y - 4}`;
           let y = T.y - 4;
-          let x = T.x;
           for (let n = 0; n <= k; n += 1) {
             const current = n === k && !done;
             const tread = current ? ease(clamp(u / 1.1, 0, 1)) : 1;
-            const riser = current ? grow : 1;
-            x = T.x + (n + tread) * stepW;
-            d += ` H${x.toFixed(1)}`;
-            y -= stair.rise * riser;
+            d += ` H${(T.x + (n + tread) * stepW).toFixed(1)}`;
+            y -= stair.rise * (current ? grow : 1);
             d += ` V${y.toFixed(1)}`;
           }
-          if (done) {
-            x = T.x + (ITERATIONS + 0.5) * stepW;
-            d += ` H${x.toFixed(1)}`;
-          }
+          if (done) d += ` H${(T.x + (ITERATIONS + 0.5) * stepW).toFixed(1)}`;
           stair.path.setAttribute('d', d);
-          const labelAbove = stair.rise === RISE_HIGH;
-          stair.label.setAttribute('x', labelAbove ? T.x + T.w : x + 6 > T.x + T.w - 46 ? T.x + T.w - 46 : x + 6);
-          stair.label.setAttribute('y', labelAbove ? y - 8 : y - 8);
+          stair.label.setAttribute('y', (y - 7).toFixed(1));
           stair.label.setAttribute('opacity', done ? 1 : 0);
         });
       };
     };
 
-    let playhead = 0;
-    let last = 0;
-    let frame = 0;
-    const tick = (now) => {
-      playhead = (playhead + clamp((now - last) / 1000, 0, 0.05)) % DURATION;
-      last = now;
-      render(playhead);
-      frame = requestAnimationFrame(tick);
-    };
-    const start = () => {
-      if (frame) return;
-      playhead = 0;
-      last = performance.now();
-      frame = requestAnimationFrame(tick);
-    };
-    const stop = () => {
-      if (frame) cancelAnimationFrame(frame);
-      frame = 0;
-    };
-    const rebuild = () => {
+    build();
+    // A little past 1 so that the final, held state is reached before the end.
+    const driver = scrollDriven(cpiFig, (progress) => render(progress * ANIM * 1.08));
+    narrow.addEventListener?.('change', () => {
       build();
-      render(reducedMotion || !frame ? DURATION - 0.01 : playhead);
-    };
-    rebuild();
-    narrow.addEventListener?.('change', rebuild);
-    if (!reducedMotion && 'IntersectionObserver' in window) {
-      new IntersectionObserver((entries) => {
-        entries.forEach((entry) => (entry.isIntersecting ? start() : stop()));
-      }, { threshold: 0.35 }).observe(cpiFig);
-    }
+      driver.refresh();
+    });
   }
 })();
