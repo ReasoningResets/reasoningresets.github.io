@@ -82,10 +82,11 @@
       </section>
 
       <section aria-labelledby="uniform-credit">
-        <h2 id="uniform-credit">Uniform Outcome Rewards Obscure Credit</h2>
-        <p>In RLVR, a language model generates a multi-step solution and a verifier checks only the final answer. The resulting outcome reward is propagated uniformly across all intermediate steps. On long reasoning tasks, a correct step and the step that derailed the solution therefore receive the same learning signal.</p>
-        <p>Resets separate the two. Because the state of an autoregressive model is a prefix of text, the model can return to any earlier point in a trajectory and generate a new continuation from it. Several continuations from the same reset state form a group that shares its history, and the differences in their outcomes are due to what was generated after the reset.</p>
-        <p>Credit assignment hinges on two key choices: which states to focus learning on, and how to evaluate actions sampled from those states. For the second, one can compare continuations resampled from a reset state, or use a learned value function. This page is about the first. The states can be chosen at random, or by a reasoning step in which the model examines its failed trajectory and locates the thought where it went wrong.</p>
+        <h2 id="uniform-credit">One Reward for Many Steps</h2>
+        <p>A language model solves a hard problem in steps. It writes a thought, then another, and eventually an answer. In reinforcement learning with verifiable rewards (RLVR), the only feedback is whether the final answer is correct. Training reinforces every step of a correct solution and penalizes every step of an incorrect one, so a solution that went wrong at one step is penalized as a whole, including the steps that were sound.</p>
+        <p>Deciding which steps were responsible for the outcome is the <em>credit assignment</em> problem. It hinges on two key choices: which states to focus learning on, and how to evaluate actions sampled from those states. Here a <em>state</em> is the reasoning written so far, and an <em>action</em> is the next thought.</p>
+        <p>A <em>reset</em> returns to an earlier state of a trajectory and continues from there again. In most reinforcement learning problems this requires a simulator. For a language model the state is text, so the model can be handed any partial solution and asked to continue it. Continuations from the same reset state share everything written before it, so differences in how they end are due to what was written after it.</p>
+        <p>Comparing such continuations is one answer to the second choice, and a learned value function is another. This page is about the first choice, where to reset. The reset state can be picked at random, or the model can examine its failed attempt and locate the thought where it went wrong.</p>
 
         <p>Not every reset state is equally informative. We argue that a reset is useful for credit assignment when the reset state admits a strictly better action, that is, when it has significant potential for improvement.</p>
       </section>
