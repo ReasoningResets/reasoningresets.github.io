@@ -789,3 +789,16 @@ footer a { color: var(--muted); text-decoration: none; }
 .tree-node.improvable { fill: #d9a441; stroke: #7a520a; stroke-width: 1.8; }
 .tree-leaf.ok { fill: #3f8a5a; }
 .tree-leaf.bad { fill: #b0554c; }
+
+/* Method stepper above the tree */
+.interactive-figure > .traj-header { order: 0; margin: 0 0 12px; }
+.traj-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
+.traj-steps li { margin: 0; padding: 5px 11px; border: 1px solid var(--line-soft); border-radius: 999px; font-size: 13px; color: var(--muted); transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease; }
+.traj-steps li.on { background: #285e8e; border-color: #285e8e; color: #ffffff; font-weight: 600; }
+.traj-count { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); min-height: 1.5em; }
+.traj-count .swatch-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #c98a1b; margin-right: 8px; }
+@media (max-width: 680px) {
+  .traj-steps { flex-wrap: nowrap; gap: 5px; }
+  .traj-steps li { padding: 4px 9px; font-size: 12px; white-space: nowrap; }
+  .traj-count { font-size: 14px; }
+}
