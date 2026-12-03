@@ -26,7 +26,7 @@
   <meta property="og:image" content="https://reasoningresets.github.io/figures/tree_visualization.png">
   <meta name="twitter:card" content="summary_large_image">
   <title>Credit Assignment with Resets in Language Model Reasoning</title>
-  <link rel="stylesheet" href="styles.css?v=28">
+  <link rel="stylesheet" href="styles.css?v=29">
   <script>
     window.MathJax = {
       tex: {
@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="script.js?v=33" defer></script>
+  <script src="script.js?v=34" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -222,13 +222,13 @@
         <figure class="paper-figure table-figure" aria-labelledby="rates-caption">
           <figcaption id="rates-caption" class="table-caption"><span class="figure-number">Rates for CPI-RR and CPI-CARO.</span> Stated for an exact oracle, in the regime where the advantage of $\pi^+$ outside the improvable set is negligible.</figcaption>
           <div class="table-scroll">
-            <table class="results-table">
+            <table class="results-table stack-phone">
               <thead>
                 <tr><th>Algorithm</th><th>Reset states</th><th>Samples</th><th>Per-iteration improvement</th></tr>
               </thead>
               <tbody>
-                <tr><th>CPI-RR</th><td>on-policy</td><td>$\tilde{O}\!\left(\dfrac{|\mathcal{Y}|\,H^2 R_{\max}^2}{\tau^2 p_\pi^2}\right)$</td><td>$\Omega\!\left(\dfrac{\tau^2 p_\pi^2}{H R_{\max}}\right)$</td></tr>
-                <tr class="ours"><th>CPI-CARO</th><td>improvable set</td><td>$\tilde{O}\!\left(\dfrac{|\mathcal{Y}|\,H^2 R_{\max}^2}{\tau^2}\right)$</td><td>$\Omega\!\left(\dfrac{\tau^2 p_\pi}{H R_{\max}}\right)$</td></tr>
+                <tr><th>CPI-RR</th><td data-label="Reset states">on-policy</td><td data-label="Samples">$\tilde{O}\!\left(\dfrac{|\mathcal{Y}|\,H^2 R_{\max}^2}{\tau^2 p_\pi^2}\right)$</td><td data-label="Per-iteration improvement">$\Omega\!\left(\dfrac{\tau^2 p_\pi^2}{H R_{\max}}\right)$</td></tr>
+                <tr class="ours"><th>CPI-CARO</th><td data-label="Reset states">improvable set</td><td data-label="Samples">$\tilde{O}\!\left(\dfrac{|\mathcal{Y}|\,H^2 R_{\max}^2}{\tau^2}\right)$</td><td data-label="Per-iteration improvement">$\Omega\!\left(\dfrac{\tau^2 p_\pi}{H R_{\max}}\right)$</td></tr>
               </tbody>
             </table>
           </div>

@@ -386,6 +386,8 @@
         class: 'svg-loc-label', 'text-anchor': 'middle',
         transform: `translate(${G.ox - 30} ${G.oy - G.size / 2}) rotate(-90)`
       }, mapFig, 'precision 1 − β');
+      // A larger, invisible grab area so the corner is easy to take with a thumb.
+      const hit = make('circle', { class: 'loc-hit', r: 24 }, mapFig);
       const handle = make('circle', {
         class: 'loc-handle', r: 8, tabindex: 0, role: 'img',
         'aria-label': 'Corner of the current localizer. Drag, or use the arrow keys, to change its precision and recall.'
@@ -419,6 +421,7 @@
         set(randomLabel, { y: py(p) - 6 });
         set(ownRect, { y: py(precision), width: recall * G.size, height: precision * G.size });
         set(handle, { cx: px(recall).toFixed(1), cy: py(precision).toFixed(1) });
+        set(hit, { cx: px(recall).toFixed(1), cy: py(precision).toFixed(1) });
         ownBar.fill.setAttribute('width', (BAR_W * product).toFixed(1));
         ownBar.value.textContent = percent(product);
         randomBar.fill.setAttribute('width', (BAR_W * p).toFixed(1));
@@ -450,9 +453,26 @@
         return [(event.clientX - box.left) * scale, (event.clientY - box.top) * scale];
       };
       let dragging = false;
+      // On touch screens a swipe that starts away from the corner scrolls the
+      // page; a drag from the corner moves it, and a tap sets it.
+      const coarse = window.matchMedia('(pointer: coarse)').matches;
+      const inSquare = (x, y) => !(x < G.ox - 12 || x > G.ox + G.size + 12 || y > G.oy + 12 || y < G.oy - G.size - 12);
+      const nearCorner = (x, y) => Math.hypot(x - Number(handle.getAttribute('cx')), y - Number(handle.getAttribute('cy'))) < 34;
+      mapFig.addEventListener('touchstart', (event) => {
+        const t = event.touches[0];
+        if (!t) return;
+        const [x, y] = toLocal(t);
+        if (nearCorner(x, y)) event.preventDefault();
+      }, { passive: false });
+      mapFig.addEventListener('click', (event) => {
+        if (!coarse) return;
+        const [x, y] = toLocal(event);
+        if (inSquare(x, y)) pick((x - G.ox) / G.size, (G.oy - y) / G.size);
+      });
       mapFig.addEventListener('pointerdown', (event) => {
         const [x, y] = toLocal(event);
-        if (x < G.ox - 12 || x > G.ox + G.size + 12 || y > G.oy + 12 || y < G.oy - G.size - 12) return;
+        if (!inSquare(x, y)) return;
+        if (coarse && event.pointerType !== 'mouse' && !nearCorner(x, y)) return;
         dragging = true;
         mapFig.setPointerCapture?.(event.pointerId);
         pick((x - G.ox) / G.size, (G.oy - y) / G.size);

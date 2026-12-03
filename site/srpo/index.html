@@ -26,7 +26,7 @@
   <meta property="og:image" content="https://reasoningresets.github.io/figures/tree_visualization.png">
   <meta name="twitter:card" content="summary_large_image">
   <title>Self-Reset Policy Optimization (SRPO)</title>
-  <link rel="stylesheet" href="../styles.css?v=28">
+  <link rel="stylesheet" href="../styles.css?v=29">
   <script>
     window.MathJax = {
       tex: {
@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="../script.js?v=33" defer></script>
+  <script src="../script.js?v=34" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -133,8 +133,9 @@
 
         <figure class="paper-figure table-figure" aria-labelledby="table-caption">
           <figcaption id="table-caption" class="table-caption"><span class="figure-number">General reasoning accuracy (%).</span> Mean over three seeds, with up to 500 test items per benchmark (30 for HMMT). The best value in each column is in bold. Standard deviations are reported in the paper. The last column is the unweighted mean over the ten benchmarks.</figcaption>
+          <p class="table-hint">Swipe a table sideways for all ten benchmarks.</p>
           <p class="table-subhead">Qwen2.5-14B-Instruct</p>
-          <div class="table-scroll">
+          <div class="table-scroll has-sticky">
             <table class="results-table compact">
               <thead>
                 <tr><th>Method</th><th>Olympiads</th><th>HMMT</th><th>MATH L5</th><th>StrategyQA</th><th>AceReason</th><th>Chem.</th><th>Bio.</th><th>CSQA</th><th>Materials</th><th>Physics</th><th>Avg.</th></tr>
@@ -154,7 +155,7 @@
         </figure>
         <figure class="paper-figure table-figure" aria-label="General reasoning accuracy for OLMo-3-7B-Instruct">
           <p class="table-subhead">OLMo-3-7B-Instruct</p>
-          <div class="table-scroll">
+          <div class="table-scroll has-sticky">
             <table class="results-table compact">
               <thead>
                 <tr><th>Method</th><th>Olympiads</th><th>HMMT</th><th>MATH L5</th><th>StrategyQA</th><th>AceReason</th><th>Chem.</th><th>Bio.</th><th>CSQA</th><th>Materials</th><th>Physics</th><th>Avg.</th></tr>
