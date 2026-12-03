@@ -26,7 +26,7 @@
   <meta property="og:image" content="https://reasoningresets.github.io/figures/tree_visualization.png">
   <meta name="twitter:card" content="summary_large_image">
   <title>Self-Reset Policy Optimization (SRPO)</title>
-  <link rel="stylesheet" href="../styles.css?v=27">
+  <link rel="stylesheet" href="../styles.css?v=28">
   <script>
     window.MathJax = {
       tex: {
@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="../script.js?v=31" defer></script>
+  <script src="../script.js?v=32" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -95,7 +95,7 @@
         <h2 id="thoughts">Thoughts as the Unit of Credit Assignment</h2>
         <p>Resetting requires a choice of granularity. Token-level actions are too fine for credit assignment under a sparse reward, while externally imposed segments (fixed-length token blocks, or heuristic cut points) can split a reasoning step in the middle. We instead let the model determine its own step boundaries during generation.</p>
         <p>We formalize this as a <em>Thought MDP</em>. The initial state $x_0$ is the prompt. At step $h$, the model emits a thought $\tilde{y}_h$, a sequence of tokens that ends at a stop pattern, and the prefix $(x_0, \tilde{y}_{1:h-1})$ fully describes the state. The reward is sparse: it is zero until the final step, where verification of the final answer gives a reward in $[0, 1]$.</p>
-        <p>This choice has two consequences. The thought structure is induced by the prompt alone, so resetting to any prefix and resampling the next thought introduces no distribution shift. And the states worth resetting to are recoverable reasoning errors, not arbitrary token positions, which gives self-localization a meaningful target.</p>
+        <p>This choice has two consequences. The thought structure is induced by the prompt alone, so resetting to any prefix and resampling the next thought introduces no distribution shift, and the states worth resetting to are recoverable reasoning errors, not arbitrary token positions, which gives self-localization a meaningful target.</p>
       </section>
 
       <section aria-labelledby="rollouts">

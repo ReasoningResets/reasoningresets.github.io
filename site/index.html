@@ -26,7 +26,7 @@
   <meta property="og:image" content="https://reasoningresets.github.io/figures/tree_visualization.png">
   <meta name="twitter:card" content="summary_large_image">
   <title>Credit Assignment with Resets in Language Model Reasoning</title>
-  <link rel="stylesheet" href="styles.css?v=27">
+  <link rel="stylesheet" href="styles.css?v=28">
   <script>
     window.MathJax = {
       tex: {
@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="script.js?v=31" defer></script>
+  <script src="script.js?v=32" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -83,14 +83,13 @@
       <section aria-labelledby="uniform-credit">
         <h2 id="uniform-credit">Resets as a Primitive for Credit Assignment</h2>
         <p>Designing sample-efficient learners runs into one of the oldest questions in reinforcement learning: when an outcome arrives only at the end of a long sequence of decisions, which of those decisions should be credited for it? The answer governs how quickly a policy can improve, because improvement is available only at the states where a better action exists, and every sample spent elsewhere says nothing about what to change. Current reinforcement learning with verifiable rewards (RLVR) sidesteps this question, propagating one outcome reward uniformly across every token of a trajectory and relying on rollout volume to separate the decisions that mattered from those that did not.</p>
-        <p>Resets offer a more direct route. A learner that can return to a state it has already visited and act again from there can compare continuations that share the same history, binding outcome differences to the decisions made from that state. Conservative Policy Iteration (Kakade &amp; Langford, 2002), the framework underlying TRPO, PPO, and GRPO, already assumes this ability, though it resets to states at random. Biological learners appear to do something more selective, reinstating high-impact decision points and evaluating counterfactual outcomes from them (Witkowski et al., 2025; Gerstenberg, 2024). Language models make resets practical: because the state of an autoregressive model is a prefix of text, we can return to any intermediate thought and resample what follows. We therefore treat the reset as a primitive for credit assignment, one that turns a sparse, trajectory-level outcome into a localized signal at a single state, provided we know which states are worth resetting to.</p>
+        <p>Resets offer a more direct route. A learner that can return to a state it has already visited and act again from there can compare continuations that share the same history, binding outcome differences to the decisions made from that state. Conservative Policy Iteration (Kakade &amp; Langford, 2002), the framework underlying TRPO, PPO, and GRPO, already assumes this ability, though it resets to states at random. Biological learners appear to do something more selective, reinstating high-impact decision points and evaluating counterfactual outcomes from them (<a href="https://doi.org/10.7554/eLife.101841">Witkowski et al., 2025</a>; <a href="https://doi.org/10.1016/j.tics.2024.04.012">Gerstenberg, 2024</a>). Language models make resets practical: because the state of an autoregressive model is a prefix of text, we can return to any intermediate thought and resample what follows. We therefore treat the reset as a primitive for credit assignment, one that turns a sparse, trajectory-level outcome into a localized signal at a single state, provided we know which states are worth resetting to.</p>
         <p>Credit assignment with resets hinges on two key choices: which states to focus learning on, and how to evaluate actions sampled from those states. Comparing resampled continuations is one answer to the second, and a learned value function is another; the theory here concerns the first. Not every state is equally informative: a reset is useful for credit assignment when that state admits a strictly better action (that is, when it has significant potential for improvement).</p>
       </section>
 
       <section aria-labelledby="trajectory">
         <h2 id="trajectory">Which States Are Worth Sampling</h2>
-        <p>Consider all the reasoning trajectories that a policy can produce for one problem. They form a tree. Each node is a state, a partial line of reasoning, and each branch is a possible next thought. The policy visits some nodes often and others rarely, and each trajectory ends in a correct or an incorrect answer.</p>
-        <p>At most nodes, the choice of branch makes little difference to how the trajectory ends. At a few, it makes a large one. We call a state <em>improvable</em> when some branch from it is better than the policy’s average choice there by at least a threshold $\tau$.</p>
+        <p>The reasoning trajectories that a policy can produce for one problem form a tree, in which each node is a state (a partial line of reasoning), each branch is a possible next thought, and each path ends in a correct or an incorrect answer. At most nodes the choice of branch makes little difference to how the trajectory ends, and at a few it decides it. We call a state <em>improvable</em> when some branch from it does better than the policy’s own average there by at least a threshold $\tau$.</p>
 
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="traj-caption">
           <div class="fig-controls single traj-header">
@@ -110,23 +109,17 @@
           </div>
           </div>
           <noscript><p>This figure is animated and needs JavaScript.</p></noscript>
-          <figcaption id="traj-caption"><span class="figure-number">The trajectories a policy can produce, and where resets land.</span> Each node is a state, and each edge is a possible next thought, drawn as thick as the probability that the policy takes it. The advantage at a node is the success rate of its best branch minus the policy’s own success rate from that node. With ${\tau = 0.25}$, the first fork is improvable and the second is not. Each dot is one of ten resets, and the shaded states are the ones that receive resets. The slider runs from random resets, through an imperfect localizer, to the exact oracle, and the resets move with it. A localizer examines a failed trajectory, so its resets lie along the incorrect branch.</figcaption>
+          <figcaption id="traj-caption"><span class="figure-number">The trajectories a policy can produce, and where resets land.</span> Edges are drawn as thick as the probability that the policy takes them, and the advantage at a node is the success rate of its best branch minus the policy’s own success rate from that node. With ${\tau = 0.25}$, the first fork is improvable and the second is not. Each dot is one of ten resets, and the slider moves them from random resets, through an imperfect localizer, to the exact oracle. A localizer examines a failed trajectory, so its resets lie along the incorrect branch.</figcaption>
         </figure>
 
-        <p>In the figure, the policy reaches a fork after two steps. One branch ends in a correct answer nine times in ten, and the other always fails. From the fork, the policy succeeds 54% of the time, so the better branch has an advantage of $0.36$. A second fork further along has an advantage of only $0.10$: the policy already takes the better branch nine times in ten. Everywhere else, no branch changes the outcome.</p>
-        <p>The states a method resets to are a choice. We call that set its <em>accept set</em>. Random resets accept every state, so few of their resets reach the improvable one. A credit-assignment oracle accepts exactly the improvable states, so every reset does. A practical localizer lies in between: its accept set can miss improvable states and let in some that are not.</p>
+        <p>At the first fork, one branch ends in a correct answer nine times in ten and the other always fails. The policy takes the better branch 60% of the time, so it succeeds 54% of the time from there, and the better branch has an advantage of $0.36$. At the second fork the advantage is only $0.10$, because the policy already takes the better branch nine times in ten, and everywhere else no branch changes the outcome.</p>
+        <p>Which states a method resets to is a choice, and we call that set its <em>accept set</em>. Random resets accept every state, so few of their resets reach the improvable one. A credit-assignment oracle accepts exactly the improvable states, so every reset does. A practical localizer lies in between, missing some improvable states and letting in some that are not.</p>
       </section>
 
       <section aria-labelledby="intuition">
         <h2 id="intuition">Why the Reset State Matters</h2>
-        <p>The same picture can be drawn for every state at once. Lay out the states that the policy $\pi$ visits along a line, giving each state a width equal to the probability that $\pi$ visits it. Above each state $x$, draw the largest advantage available there, ${\max_y A_h^\pi(x, y)}$, where the advantage $A_h^\pi(x, y)$ measures how much better it is to take action $y$ at time $h$ than to follow $\pi$. This is the tree of the previous figure laid flat, with one segment per node. Most of the line is low, because the policy already acts well at most states.</p>
-        <p>Fix a threshold ${\tau > 0}$, and call a state <em>$\tau$-improvable</em> if some action there has advantage at least $\tau$. The improvable states form a block of height $\tau$ or more. Its width is the <em>coverage</em> $p_\pi$, the probability that a visited state is improvable, and its area, at least $\tau p_\pi$, is what the policy stands to gain.</p>
-        <p>Write $\mathcal{S}_h$ for a method’s accept set at time $h$. Two numbers describe the errors of a practical localizer. Its <em>recall</em> $\gamma$ is the share of improvable states that it accepts, so ${1 - \gamma}$ of them are missed. Its <em>false-discovery rate</em> $\beta$ is the share of accepted states that are not improvable.</p>
-        <p>In the picture, an accept set has a width and an average height. The width is its mass $p_\nu$, the probability that a visited state is accepted. The average height is $\mathbb{A}_\nu(\pi^+)$, the advantage of the best action averaged over the accept set, which is the signal that the method has to detect. (Here $\pi^+$ is the greedy policy, which plays the best action at every state.) Their product ${p_\nu\,\mathbb{A}_\nu(\pi^+)}$ is the area that the accept set captures. These quantities enter the two stages of an iteration differently.</p>
-        <ul class="overview-list">
-          <li><strong>Estimation.</strong> The method spends samples at states in the accept set to estimate advantages. What it must resolve is the signal $\mathbb{A}_\nu(\pi^+)$. Falsely accepted states dilute it to ${(1 - \beta)\tau}$, and a smaller signal is harder to separate from sampling noise: halving it takes four times as many samples. Missed improvable states leave it undiluted.</li>
-          <li><strong>Update.</strong> The method then changes the policy on the accept set. The benefit of a step grows with the area $p_\nu\,\mathbb{A}_\nu(\pi^+)$, because that is where better actions were found. The cost grows with the width $p_\nu$, because every state at which the policy changes also shifts the states it visits afterwards. The best step size balances the two and yields an improvement proportional to $p_\nu\,\mathbb{A}_\nu(\pi^+)^2$.</li>
-        </ul>
+        <p>The same picture can be drawn for every state at once. Lay the states that the policy $\pi$ visits along a line, giving each a width equal to the probability that $\pi$ visits it, and above each state $x$ draw the largest advantage available there, ${\max_y A_h^\pi(x, y)}$, where $A_h^\pi(x, y)$ measures how much better it is to take action $y$ at time $h$ than to follow $\pi$. This is the tree laid flat, one segment per node. Most of the line is low, because the policy already acts well at most states, and the <em>$\tau$-improvable</em> states stand out as a block of height at least $\tau$. The width of that block is the <em>coverage</em> $p_\pi$, the probability that a visited state is improvable, and its area, at least $\tau p_\pi$, is what the policy stands to gain.</p>
+        <p>An accept set, written $\mathcal{S}_h$ at time $h$, is a stretch of this line with a width and an average height. Its width is its mass $p_\nu$, the probability that a visited state is accepted. Its average height is $\mathbb{A}_\nu(\pi^+)$, the advantage of the greedy policy $\pi^+$ (which plays the best action at every state) averaged over the accept set, and this is the signal that the method has to detect. Two numbers describe how well an accept set matches the improvable block: its <em>recall</em> $\gamma$, the share of improvable states that it accepts, and its <em>false-discovery rate</em> $\beta$, the share of accepted states that are not improvable.</p>
 
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="localizer-caption">
           <div class="fig-presets" role="group" aria-label="Presets">
@@ -176,8 +169,13 @@
           <figcaption id="localizer-caption"><span class="figure-number">The accept set.</span> The improvable states form a block of width $p_\pi$ and height $\tau$. The accept set has width $p_\nu$ and contains a fraction $\gamma$ of that block. The dashed rectangle spreads the advantage it contains evenly over it, and its height is the signal ${(1 - \beta)\tau}$. Estimate: the advantage estimate under a fixed sample size, where the shaded tail is the chance of the wrong sign. The two numbers beside the estimate follow the bounds of Theorem 1; the noise level is illustrative.</figcaption>
         </figure>
 
-        <p>When the advantage outside the improvable block is negligible, random resets and the exact oracle capture the same area, $\tau p_\pi$. They differ only in width, which is $1$ for random resets and $p_\pi$ for the oracle. The oracle’s signal is therefore $\tau$ instead of $\tau p_\pi$, which saves a factor of $1/p_\pi^2$ in samples, and its improvement is larger by a factor of $1/p_\pi$. These are the two factors in Theorem 1.</p>
-        <p>The same quantities cover an imperfect localizer. A falsely accepted state adds width without adding area, so it costs both samples and improvement. A missed improvable state removes area and width together, so the signal is unchanged and only the improvement falls.</p>
+        <p>Width and height enter the two stages of an iteration differently.</p>
+        <ul class="overview-list">
+          <li><strong>Estimation.</strong> The method spends samples at accepted states to estimate advantages, and what it must resolve is the signal $\mathbb{A}_\nu(\pi^+)$. A smaller signal is harder to separate from sampling noise: halving it takes four times as many samples.</li>
+          <li><strong>Update.</strong> The method then changes the policy on the accept set. The benefit of a step grows with the captured area $p_\nu\,\mathbb{A}_\nu(\pi^+)$, and its cost grows with the width $p_\nu$, because every state at which the policy changes also shifts the states it visits afterwards. The best step size balances the two and yields an improvement proportional to $p_\nu\,\mathbb{A}_\nu(\pi^+)^2$.</li>
+        </ul>
+        <p>When the advantage outside the improvable block is negligible, random resets and the exact oracle capture the same area, $\tau p_\pi$, and differ only in width: $1$ for random resets and $p_\pi$ for the oracle. The oracle’s signal is therefore $\tau$ where random resets see $\tau p_\pi$, which reduces the samples needed by a factor of $1/p_\pi^2$ and increases the improvement by a factor of $1/p_\pi$.</p>
+        <p>An imperfect localizer pays for its two kinds of error differently. A falsely accepted state adds width without adding area, which dilutes the signal to ${(1 - \beta)\tau}$ and costs both samples and improvement. A missed improvable state removes area and width together, so the signal is unchanged and only the improvement falls.</p>
       </section>
 
       <section aria-labelledby="cpi">
@@ -187,18 +185,17 @@
         <div class="equation">
           $$\pi_\alpha = (1 - \alpha)\,\pi + \alpha\,\pi^+.$$
         </div>
-        <p>We refer to this procedure as CPI with random resets (CPI-RR). For a suitable step size $\alpha$, it guarantees monotone improvement at a rate governed by the <em>policy advantage</em> $\mathbb{A}_{\pi,\mu}(\pi^+)$, the expected advantage of $\pi^+$ over $\pi$ under on-policy visitation.</p>
-        <p>The policy advantage is dominated by the states where $\pi$ admits a strictly better action. Random-reset sampling draws from the full on-policy distribution, so it dilutes this signal with states that have little to offer.</p>
+        <p>We refer to this procedure as CPI with random resets (CPI-RR). For a suitable step size $\alpha$, it guarantees monotone improvement at a rate governed by the <em>policy advantage</em> $\mathbb{A}_{\pi,\mu}(\pi^+)$, the expected advantage of $\pi^+$ over $\pi$ under on-policy visitation. That average is dominated by the states where $\pi$ admits a strictly better action, and random-reset sampling, which draws from the full on-policy distribution, dilutes it with states that have little to offer.</p>
       </section>
 
       <section aria-labelledby="oracle">
         <h2 id="oracle">A Credit-Assignment Oracle</h2>
-        <p>Formally, the <em>$\tau$-improvable set</em> at time $h$ contains the states at which some action has advantage at least $\tau$:</p>
+        <p>The <em>$\tau$-improvable set</em> at time $h$ is</p>
         <div class="equation">
-          $$\mathcal{G}_{h,\tau} = \bigl\{x : \max_{y \in \mathcal{Y}} A_h^\pi(x, y) \ge \tau \bigr\}.$$
+          $$\mathcal{G}_{h,\tau} = \bigl\{x : \max_{y \in \mathcal{Y}} A_h^\pi(x, y) \ge \tau \bigr\},$$
         </div>
-        <p>The <em>coverage</em> $p_\pi$ is the time-averaged on-policy probability of reaching the improvable set. A <em>credit-assignment oracle</em> is a membership test for this set, ${\mathcal{O}(x, h) = \mathbb{1}\{x \in \mathcal{G}_{h,\tau}\}}$, and the corresponding <em>credit sampler</em> returns on-policy states conditioned on membership. It can be implemented by rejection sampling: $n$ accepted samples cost about $n / p_\pi$ cheap oracle queries, and the expensive $Q$-rollouts run only on accepted states.</p>
-        <p>CPI with a credit-assignment reset oracle (CPI-CARO) differs from CPI-RR in three steps. It draws reset states from the credit sampler, it halves the constant in the step-size rule, and it applies the conservative update only on the improvable set. The reason this helps is visible in the estimation target. A policy that plays $\pi^+$ on the improvable set and $\pi$ elsewhere has policy advantage at least $\tau p_\pi$, which is the quantity random-reset sampling must estimate. The credit sampler instead estimates the advantage conditional on the improvable set, which is at least $\tau$. The step size is proportional to this estimate, so even with the halved constant it is about $1/p_\pi$ times larger.</p>
+        <p>and the coverage $p_\pi$ is the time-averaged on-policy probability of reaching it. A <em>credit-assignment oracle</em> is a membership test for this set, ${\mathcal{O}(x, h) = \mathbb{1}\{x \in \mathcal{G}_{h,\tau}\}}$, and the corresponding <em>credit sampler</em> returns on-policy states conditioned on membership. It can be implemented by rejection sampling: $n$ accepted samples cost about $n / p_\pi$ cheap oracle queries, and the expensive $Q$-rollouts run only on accepted states.</p>
+        <p>CPI with a credit-assignment reset oracle (CPI-CARO) differs from CPI-RR in three steps: it draws reset states from the credit sampler, it halves the constant in the step-size rule, and it applies the conservative update only on the improvable set. Random-reset sampling has to estimate a policy advantage that is only guaranteed to be at least $\tau p_\pi$, whereas the credit sampler estimates the advantage conditional on the improvable set, which is at least $\tau$. The step size is proportional to this estimate, so even with the halved constant it is about $1/p_\pi$ times larger.</p>
 
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="cpi-caption">
           <div class="svg-scroll-wrap">
@@ -207,7 +204,7 @@
           </div>
           </div>
           <noscript><p>This figure is animated and needs JavaScript.</p></noscript>
-          <figcaption id="cpi-caption"><span class="figure-number">Three iterations of conservative policy iteration, from random resets to the oracle.</span> Each iteration has two phases. In estimation, reset samples (dots) land on visited states, and rollouts from them give $\hat{Q}$. In improvement, the policy is mixed with the greedy policy $\hat{\pi}^+$ by a step size $\hat{\alpha}$ (bars). CPI-RR samples and updates every state, with a small step size. With the exact oracle, CPI-CARO samples and updates only the improvable states, with a step size $1/p_\pi$ times larger. An imperfect localizer lies in between: it misses some improvable states and falsely accepts some others, which shortens its step. The staircase adds the improvement that Theorem 1 guarantees for each iteration. The picture is schematic: it holds the coverage and the quality of the localizer fixed across iterations, and makes no claim about convergence.</figcaption>
+          <figcaption id="cpi-caption"><span class="figure-number">Three iterations of conservative policy iteration, from random resets to the oracle.</span> In each iteration, reset samples (dots) land on visited states and rollouts from them give $\hat{Q}$; the policy is then mixed with the greedy policy $\hat{\pi}^+$ by a step size $\hat{\alpha}$ (bars). CPI-RR samples and updates every state with a small step, CPI-CARO with the exact oracle samples and updates only the improvable states with a step $1/p_\pi$ times larger, and an imperfect localizer lies in between. The staircase adds the improvement that Theorem 1 guarantees per iteration. The picture is schematic: coverage and localizer quality are held fixed across iterations, and it makes no claim about convergence.</figcaption>
         </figure>
 
         <div class="observation-box" role="note" aria-label="Theorem 1: sample complexity and per-iteration improvement">
@@ -223,7 +220,7 @@
         </div>
 
         <figure class="paper-figure table-figure" aria-labelledby="rates-caption">
-          <figcaption id="rates-caption" class="table-caption"><span class="figure-number">Rates for CPI-RR and CPI-CARO.</span> The oracle reduces sample complexity by a factor of $1/p_\pi^2$ and increases per-iteration improvement by a factor of $1/p_\pi$. Stated for an exact oracle, in the regime where the advantage of $\pi^+$ outside the improvable set is negligible.</figcaption>
+          <figcaption id="rates-caption" class="table-caption"><span class="figure-number">Rates for CPI-RR and CPI-CARO,</span> for an exact oracle in the regime where the advantage of $\pi^+$ outside the improvable set is negligible.</figcaption>
           <div class="table-scroll">
             <table class="results-table">
               <thead>
@@ -237,7 +234,7 @@
           </div>
         </figure>
 
-        <p>The gain is largest when $p_\pi$ is small. That is the regime in which improvable states are rarely visited and CPI-RR spends most of its budget on states without signal.</p>
+        <p>The gain is largest when $p_\pi$ is small, the regime in which improvable states are rarely visited and CPI-RR spends most of its budget on states without signal.</p>
       </section>
 
       <section aria-labelledby="mechanism">
@@ -249,23 +246,21 @@
         <div class="equation">
           $$J(\pi_\alpha) - J(\pi) \;\ge\; \alpha H\, p_\pi\, \mathbb{A}^{\mathcal{G}}_{\pi,\mu}(\pi^+) - \alpha^2 H^3 R_{\max}\, p_\pi.$$
         </div>
-        <p>The quadratic cost in the second bound carries a factor of $p_\pi$, because only the states where the policy changes are charged for the resulting distribution shift. This permits a step size $1/p_\pi$ times larger and yields $1/p_\pi$ times more improvement. The step size is set from an estimate of the advantage, which is at least $\tau p_\pi$ in the first bound and at least $\tau$ in the second, and resolving the larger target takes $1/p_\pi^2$ times fewer samples. A matching lower bound shows that the $1/p_\pi^2$ sample cost of CPI-RR is tight. Proofs are in the <a href="https://arxiv.org/abs/2605.25507">paper</a>.</p>
+        <p>The quadratic cost in the second bound carries a factor of $p_\pi$, because only the states where the policy changes are charged for the resulting distribution shift, and this is what permits the larger step. A matching lower bound shows that the $1/p_\pi^2$ sample cost of CPI-RR is tight. Proofs are in the <a href="https://arxiv.org/abs/2605.25507">paper</a>.</p>
       </section>
 
       <section aria-labelledby="approximate">
         <h2 id="approximate">Approximate Credit Samplers</h2>
-        <p>Exact oracle access is an idealization. A practical localizer identifies improvable states only imperfectly, so it conditions on some set of states $\mathcal{S}_h$ that need not equal $\mathcal{G}_{h,\tau}$. We characterize such an <em>approximate credit sampler</em> $\nu$ by two quantities: the on-policy mass $p_\nu$ of the states it accepts, and its false-discovery rate $\beta$, the probability that a returned state is not $\tau$-improvable.</p>
-        <p>In the paper, Theorem 1 is stated for this general case. Run with $\nu$, CPI-CARO needs ${n \ge N_0 / \bigl((1 - \beta)^2 \tau^2\bigr)}$ samples and guarantees</p>
+        <p>Exact oracle access is an idealization. A practical localizer conditions on an accept set $\mathcal{S}_h$ that need not equal $\mathcal{G}_{h,\tau}$, and the resulting <em>approximate credit sampler</em> $\nu$ enters the guarantee through its mass $p_\nu$ and its false-discovery rate $\beta$. In the paper, Theorem 1 is stated for this general case: run with $\nu$, CPI-CARO needs ${n \ge N_0 / \bigl((1 - \beta)^2 \tau^2\bigr)}$ samples and guarantees</p>
         <div class="equation">
           $$J(\pi_{\hat\alpha}) - J(\pi) \;\ge\; \frac{(1 - \beta)^2\, \tau^2\, p_\nu}{16 H R_{\max}}.$$
         </div>
-        <p>The localizer’s two error modes act on different parts of this bound. Falsely accepted states dilute the signal from $\tau$ to ${(1 - \beta)\tau}$, and this is the only effect that reaches the sample complexity. Missed improvable states leave the signal undiluted and instead shrink the mass on which the update applies. Writing $\gamma$ for the localizer’s recall, we have ${p_\nu (1 - \beta) = p_\pi \gamma}$, since both sides are the probability that a visited state is accepted and improvable, so the guaranteed improvement is</p>
+        <p>Since ${p_\nu (1 - \beta) = p_\pi \gamma}$, both sides being the probability that a visited state is accepted and improvable, the guaranteed improvement is</p>
         <div class="equation">
           $$\frac{(1 - \beta)\,\gamma\,\tau^2\, p_\pi}{16 H R_{\max}},$$
         </div>
-        <p>the exact-oracle rate attenuated by precision times recall. CPI-CARO therefore improves on CPI-RR once ${(1 - \beta)\gamma \gtrsim p_\pi}$, and a localizer that accepts states indiscriminately sits exactly at that boundary. Neither $\beta$ nor $p_\nu$ needs to be known to run the method.</p>
-        <p>To read the condition ${(1 - \beta)\gamma \gtrsim p_\pi}$, draw a localizer as a rectangle: as wide as its recall $\gamma$, the share of improvable states that it accepts, and as tall as its precision ${1 - \beta}$, the share of its accepted states that are improvable. The improvement that it guarantees per iteration is proportional to the area of the rectangle.</p>
-        <p>Random resets are a localizer too. They accept every state, so their recall is $1$, and a share $p_\pi$ of what they accept is improvable, so their precision is $p_\pi$: a full-width strip of height $p_\pi$. The exact oracle fills the whole square. A localizer improves on random resets when its rectangle covers more area than that strip.</p>
+        <p>the exact-oracle rate attenuated by precision times recall. CPI-CARO therefore improves on CPI-RR once ${(1 - \beta)\gamma \gtrsim p_\pi}$, and neither $\beta$ nor $p_\nu$ needs to be known to run the method.</p>
+        <p>To read this condition, draw a localizer as a rectangle, as wide as its recall $\gamma$ and as tall as its precision ${1 - \beta}$, so that the improvement it guarantees per iteration is proportional to its area. Random resets are a localizer too: they accept every state, so their recall is $1$, and a share $p_\pi$ of what they accept is improvable, so their precision is $p_\pi$, which makes them a full-width strip of height $p_\pi$. The exact oracle fills the whole square, and a localizer improves on random resets when its rectangle covers more area than the strip.</p>
 
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="map-caption">
           <div class="fig-controls single">
