@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="script.js?v=32" defer></script>
+  <script src="script.js?v=33" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -109,7 +109,7 @@
           </div>
           </div>
           <noscript><p>This figure is animated and needs JavaScript.</p></noscript>
-          <figcaption id="traj-caption"><span class="figure-number">The trajectories a policy can produce, and where resets land.</span> Edges are drawn as thick as the probability that the policy takes them, and the advantage at a node is the success rate of its best branch minus the policy’s own success rate from that node. With ${\tau = 0.25}$, the first fork is improvable and the second is not. Each dot is one of ten resets, and the slider moves them from random resets, through an imperfect localizer, to the exact oracle. A localizer examines a failed trajectory, so its resets lie along the incorrect branch.</figcaption>
+          <figcaption id="traj-caption"><span class="figure-number">The trajectories a policy can produce, and where resets land.</span> Edges are drawn as thick as the probability that the policy takes them, and the advantage at a node is the success rate of its best branch minus the policy’s own success rate from that node. With ${\tau = 0.25}$, the first fork is improvable and the second is not. Each dot is one of ten resets, the shaded states are the ones that receive resets, and the slider moves the resets from random resets, through an imperfect localizer, to the exact oracle. A localizer examines a failed trajectory, so its resets lie along the incorrect branch.</figcaption>
         </figure>
 
         <p>At the first fork, one branch ends in a correct answer nine times in ten and the other always fails. The policy takes the better branch 60% of the time, so it succeeds 54% of the time from there, and the better branch has an advantage of $0.36$. At the second fork the advantage is only $0.10$, because the policy already takes the better branch nine times in ten, and everywhere else no branch changes the outcome.</p>
@@ -120,6 +120,11 @@
         <h2 id="intuition">Why the Reset State Matters</h2>
         <p>The same picture can be drawn for every state at once. Lay the states that the policy $\pi$ visits along a line, giving each a width equal to the probability that $\pi$ visits it, and above each state $x$ draw the largest advantage available there, ${\max_y A_h^\pi(x, y)}$, where $A_h^\pi(x, y)$ measures how much better it is to take action $y$ at time $h$ than to follow $\pi$. This is the tree laid flat, one segment per node. Most of the line is low, because the policy already acts well at most states, and the <em>$\tau$-improvable</em> states stand out as a block of height at least $\tau$. The width of that block is the <em>coverage</em> $p_\pi$, the probability that a visited state is improvable, and its area, at least $\tau p_\pi$, is what the policy stands to gain.</p>
         <p>An accept set, written $\mathcal{S}_h$ at time $h$, is a stretch of this line with a width and an average height. Its width is its mass $p_\nu$, the probability that a visited state is accepted. Its average height is $\mathbb{A}_\nu(\pi^+)$, the advantage of the greedy policy $\pi^+$ (which plays the best action at every state) averaged over the accept set, and this is the signal that the method has to detect. Two numbers describe how well an accept set matches the improvable block: its <em>recall</em> $\gamma$, the share of improvable states that it accepts, and its <em>false-discovery rate</em> $\beta$, the share of accepted states that are not improvable.</p>
+        <p>Width and height enter the two stages of an iteration differently.</p>
+        <ul class="overview-list">
+          <li><strong>Estimation.</strong> The method spends samples at accepted states to estimate advantages, and what it must resolve is the signal $\mathbb{A}_\nu(\pi^+)$. A smaller signal is harder to separate from sampling noise: halving it takes four times as many samples.</li>
+          <li><strong>Update.</strong> The method then changes the policy on the accept set. The benefit of a step grows with the captured area $p_\nu\,\mathbb{A}_\nu(\pi^+)$, and its cost grows with the width $p_\nu$, because every state at which the policy changes also shifts the states it visits afterwards. The best step size balances the two and yields an improvement proportional to $p_\nu\,\mathbb{A}_\nu(\pi^+)^2$.</li>
+        </ul>
 
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="localizer-caption">
           <div class="fig-presets" role="group" aria-label="Presets">
@@ -169,11 +174,6 @@
           <figcaption id="localizer-caption"><span class="figure-number">The accept set.</span> The improvable states form a block of width $p_\pi$ and height $\tau$. The accept set has width $p_\nu$ and contains a fraction $\gamma$ of that block. The dashed rectangle spreads the advantage it contains evenly over it, and its height is the signal ${(1 - \beta)\tau}$. Estimate: the advantage estimate under a fixed sample size, where the shaded tail is the chance of the wrong sign. The two numbers beside the estimate follow the bounds of Theorem 1; the noise level is illustrative.</figcaption>
         </figure>
 
-        <p>Width and height enter the two stages of an iteration differently.</p>
-        <ul class="overview-list">
-          <li><strong>Estimation.</strong> The method spends samples at accepted states to estimate advantages, and what it must resolve is the signal $\mathbb{A}_\nu(\pi^+)$. A smaller signal is harder to separate from sampling noise: halving it takes four times as many samples.</li>
-          <li><strong>Update.</strong> The method then changes the policy on the accept set. The benefit of a step grows with the captured area $p_\nu\,\mathbb{A}_\nu(\pi^+)$, and its cost grows with the width $p_\nu$, because every state at which the policy changes also shifts the states it visits afterwards. The best step size balances the two and yields an improvement proportional to $p_\nu\,\mathbb{A}_\nu(\pi^+)^2$.</li>
-        </ul>
         <p>When the advantage outside the improvable block is negligible, random resets and the exact oracle capture the same area, $\tau p_\pi$, and differ only in width: $1$ for random resets and $p_\pi$ for the oracle. The oracle’s signal is therefore $\tau$ where random resets see $\tau p_\pi$, which reduces the samples needed by a factor of $1/p_\pi^2$ and increases the improvement by a factor of $1/p_\pi$.</p>
         <p>An imperfect localizer pays for its two kinds of error differently. A falsely accepted state adds width without adding area, which dilutes the signal to ${(1 - \beta)\tau}$ and costs both samples and improvement. A missed improvable state removes area and width together, so the signal is unchanged and only the improvement falls.</p>
       </section>
@@ -195,7 +195,7 @@
           $$\mathcal{G}_{h,\tau} = \bigl\{x : \max_{y \in \mathcal{Y}} A_h^\pi(x, y) \ge \tau \bigr\},$$
         </div>
         <p>and the coverage $p_\pi$ is the time-averaged on-policy probability of reaching it. A <em>credit-assignment oracle</em> is a membership test for this set, ${\mathcal{O}(x, h) = \mathbb{1}\{x \in \mathcal{G}_{h,\tau}\}}$, and the corresponding <em>credit sampler</em> returns on-policy states conditioned on membership. It can be implemented by rejection sampling: $n$ accepted samples cost about $n / p_\pi$ cheap oracle queries, and the expensive $Q$-rollouts run only on accepted states.</p>
-        <p>CPI with a credit-assignment reset oracle (CPI-CARO) differs from CPI-RR in three steps: it draws reset states from the credit sampler, it halves the constant in the step-size rule, and it applies the conservative update only on the improvable set. Random-reset sampling has to estimate a policy advantage that is only guaranteed to be at least $\tau p_\pi$, whereas the credit sampler estimates the advantage conditional on the improvable set, which is at least $\tau$. The step size is proportional to this estimate, so even with the halved constant it is about $1/p_\pi$ times larger.</p>
+        <p>CPI with a credit-assignment reset oracle (CPI-CARO) differs from CPI-RR in three steps: it draws reset states from the credit sampler, it halves the constant in the step-size rule, and it applies the conservative update only on the improvable set. Random-reset sampling has to estimate a policy advantage that is only guaranteed to be at least $\tau p_\pi$, whereas the credit sampler estimates the advantage conditional on the improvable set, $\mathbb{A}^{\mathcal{G}}_{\pi,\mu}(\pi^+)$, which is at least $\tau$. The step size is proportional to this estimate, so even with the halved constant it is about $1/p_\pi$ times larger.</p>
 
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="cpi-caption">
           <div class="svg-scroll-wrap">
@@ -220,7 +220,7 @@
         </div>
 
         <figure class="paper-figure table-figure" aria-labelledby="rates-caption">
-          <figcaption id="rates-caption" class="table-caption"><span class="figure-number">Rates for CPI-RR and CPI-CARO,</span> for an exact oracle in the regime where the advantage of $\pi^+$ outside the improvable set is negligible.</figcaption>
+          <figcaption id="rates-caption" class="table-caption"><span class="figure-number">Rates for CPI-RR and CPI-CARO.</span> Stated for an exact oracle, in the regime where the advantage of $\pi^+$ outside the improvable set is negligible.</figcaption>
           <div class="table-scroll">
             <table class="results-table">
               <thead>
@@ -239,7 +239,7 @@
 
       <section aria-labelledby="mechanism">
         <h2 id="mechanism">Where the Improvement Comes From</h2>
-        <p>Both factors can be read off the lower bounds behind the two algorithms. CPI is built around the first, and restricting the update to the improvable set gives the second:</p>
+        <p>The larger step, and with it the larger improvement, can be read off the lower bounds behind the two algorithms. CPI is built around the first, and restricting the update to the improvable set gives the second:</p>
         <div class="equation">
           $$J(\pi_\alpha) - J(\pi) \;\ge\; \alpha H\, \mathbb{A}_{\pi,\mu}(\pi^+) - \tfrac{1}{2}\, \alpha^2 H^3 R_{\max},$$
         </div>
@@ -259,8 +259,8 @@
         <div class="equation">
           $$\frac{(1 - \beta)\,\gamma\,\tau^2\, p_\pi}{16 H R_{\max}},$$
         </div>
-        <p>the exact-oracle rate attenuated by precision times recall. CPI-CARO therefore improves on CPI-RR once ${(1 - \beta)\gamma \gtrsim p_\pi}$, and neither $\beta$ nor $p_\nu$ needs to be known to run the method.</p>
-        <p>To read this condition, draw a localizer as a rectangle, as wide as its recall $\gamma$ and as tall as its precision ${1 - \beta}$, so that the improvement it guarantees per iteration is proportional to its area. Random resets are a localizer too: they accept every state, so their recall is $1$, and a share $p_\pi$ of what they accept is improvable, so their precision is $p_\pi$, which makes them a full-width strip of height $p_\pi$. The exact oracle fills the whole square, and a localizer improves on random resets when its rectangle covers more area than the strip.</p>
+        <p>the exact-oracle rate attenuated by the precision ${1 - \beta}$ times the recall $\gamma$. CPI-CARO therefore improves on CPI-RR once ${(1 - \beta)\gamma \gtrsim p_\pi}$, and neither $\beta$ nor $p_\nu$ needs to be known to run the method.</p>
+        <p>To read this condition, draw a localizer as a rectangle, as wide as its recall and as tall as its precision, so that the improvement it guarantees per iteration is proportional to its area. Random resets are a localizer too: they accept every state, so their recall is $1$, and a share $p_\pi$ of what they accept is improvable, so their precision is $p_\pi$, which makes them a full-width strip of height $p_\pi$. The exact oracle fills the whole square, and a localizer improves on random resets when its rectangle covers more area than the strip.</p>
 
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="map-caption">
           <div class="fig-controls single">
