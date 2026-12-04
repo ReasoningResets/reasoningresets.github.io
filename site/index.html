@@ -26,7 +26,7 @@
   <meta property="og:image" content="https://reasoningresets.github.io/figures/tree_visualization.png">
   <meta name="twitter:card" content="summary_large_image">
   <title>Credit Assignment with Resets in Language Model Reasoning</title>
-  <link rel="stylesheet" href="styles.css?v=29">
+  <link rel="stylesheet" href="styles.css?v=30">
   <script>
     window.MathJax = {
       tex: {
@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <script src="script.js?v=34" defer></script>
+  <script src="script.js?v=35" defer></script>
   <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" defer></script>
 </head>
 <body>
@@ -92,16 +92,11 @@
         <p>The reasoning trajectories that a policy can produce for one problem form a tree, in which each node is a state (a partial line of reasoning), each branch is a possible next thought, and each path ends in a correct or an incorrect answer. At most nodes the choice of branch makes little difference to how the trajectory ends, and at a few it decides it. We call a state <em>improvable</em> when some branch from it does better than the policy’s own average there by at least a threshold $\tau$.</p>
 
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="traj-caption">
-          <div class="fig-controls single traj-header">
-            <div class="fig-control">
-              <label for="traj-quality">Resets on the improvable state: <output id="traj-count" for="traj-quality">2 of 10</output></label>
-              <p class="fig-hint">How well the reset states are chosen, from random resets through an imperfect localizer to the exact oracle.</p>
-              <div class="slider-row">
-                <span>random</span>
-                <input type="range" id="traj-quality" min="0" max="100" value="0" step="0.1">
-                <span>oracle</span>
-              </div>
-            </div>
+          <div class="traj-stages" aria-hidden="true">
+            <span data-traj-stage="0">Random resets</span>
+            <span data-traj-stage="1">Localizer</span>
+            <span data-traj-stage="2">Exact oracle</span>
+            <span class="traj-count"><output id="traj-count">2 of 10</output> resets on the improvable state</span>
           </div>
           <div class="svg-scroll-wrap">
           <div class="svg-scroll">
@@ -109,17 +104,17 @@
           </div>
           </div>
           <noscript><p>This figure is animated and needs JavaScript.</p></noscript>
-          <figcaption id="traj-caption"><span class="figure-number">The trajectories a policy can produce, and where resets land.</span> Edges are drawn as thick as the probability that the policy takes them, and the advantage at a node is the success rate of its best branch minus the policy’s own success rate from that node. With ${\tau = 0.25}$, the first fork is improvable and the second is not. Each dot is one of ten resets, the shaded states are the ones that receive resets, and the slider moves the resets from random resets, through an imperfect localizer, to the exact oracle. A localizer examines a failed trajectory, so its resets lie along the incorrect branch.</figcaption>
+          <figcaption id="traj-caption"><span class="figure-number">Where resets land.</span> Paths are the ways the policy can reason, thicker when more likely. Dots are resets. With ${\tau = 0.25}$, only the first fork is improvable.</figcaption>
         </figure>
 
-        <p>At the first fork, one branch ends in a correct answer nine times in ten and the other always fails. The policy takes the better branch 60% of the time, so it succeeds 54% of the time from there, and the better branch has an advantage of $0.36$. At the second fork the advantage is only $0.10$, because the policy already takes the better branch nine times in ten, and everywhere else no branch changes the outcome.</p>
-        <p>Which states a method resets to is a choice, and we call that set its <em>accept set</em>. Random resets accept every state, so few of their resets reach the improvable one. A credit-assignment oracle accepts exactly the improvable states, so every reset does. A practical localizer lies in between, missing some improvable states and letting in some that are not.</p>
+        <p>The first fork decides the outcome, and the policy takes the failing branch 40% of the time, so choosing better there is worth a lot (an advantage of $0.36$). At the second fork the policy already chooses well nine times in ten, so there is little left to gain ($0.10$).</p>
+        <p>The states a method resets to form its <em>accept set</em>. Random resets accept every state, so few resets reach the improvable one. A credit-assignment oracle accepts only improvable states, so every reset does. A practical localizer lies in between: it misses some improvable states and lets in some that are not.</p>
       </section>
 
       <section aria-labelledby="intuition">
         <h2 id="intuition">Why the Reset State Matters</h2>
-        <p>The same picture can be drawn for every state at once. Lay the states that the policy $\pi$ visits along a line, giving each a width equal to the probability that $\pi$ visits it, and above each state $x$ draw the largest advantage available there, ${\max_y A_h^\pi(x, y)}$, where $A_h^\pi(x, y)$ measures how much better it is to take action $y$ at time $h$ than to follow $\pi$. This is the tree laid flat, one segment per node. Most of the line is low, because the policy already acts well at most states, and the <em>$\tau$-improvable</em> states stand out as a block of height at least $\tau$. The width of that block is the <em>coverage</em> $p_\pi$, the probability that a visited state is improvable, and its area, at least $\tau p_\pi$, is what the policy stands to gain.</p>
-        <p>An accept set, written $\mathcal{S}_h$ at time $h$, is a stretch of this line with a width and an average height. Its width is its mass $p_\nu$, the probability that a visited state is accepted. Its average height is $\mathbb{A}_\nu(\pi^+)$, the advantage of the greedy policy $\pi^+$ (which plays the best action at every state) averaged over the accept set, and this is the signal that the method has to detect. Two numbers describe how well an accept set matches the improvable block: its <em>recall</em> $\gamma$, the share of improvable states that it accepts, and its <em>false-discovery rate</em> $\beta$, the share of accepted states that are not improvable.</p>
+        <p>Now flatten the tree. Lay every state that $\pi$ visits along a line, as wide as it is likely to be visited and as tall as the most the policy could gain there by acting differently, ${\max_y A_h^\pi(x, y)}$. Most of the line is low, because the policy already acts well almost everywhere. The <em>$\tau$-improvable</em> states stand out as a block at least $\tau$ tall. Its width is the <em>coverage</em> $p_\pi$, and its area is what the policy stands to gain.</p>
+        <p>An accept set $\mathcal{S}_h$ is a stretch of this line. Its width $p_\nu$ is the chance that a visited state is accepted. Its average height $\mathbb{A}_\nu(\pi^+)$, the gain from playing the best action $\pi^+$ there, is the signal the method has to detect. Two numbers say how well it hits the improvable block: <em>recall</em> $\gamma$, the share of improvable states it accepts, and <em>false-discovery rate</em> $\beta$, the share of accepted states that are not improvable.</p>
         <p>Width and height enter the two stages of an iteration differently.</p>
         <ul class="overview-list">
           <li><strong>Estimation.</strong> The method spends samples at accepted states to estimate advantages, and what it must resolve is the signal $\mathbb{A}_\nu(\pi^+)$. A smaller signal is harder to separate from sampling noise: halving it takes four times as many samples.</li>
@@ -127,51 +122,13 @@
         </ul>
 
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="localizer-caption">
-          <div class="fig-presets" role="group" aria-label="Presets">
-            <span>Or set it yourself: jump to</span>
-            <button type="button" id="loc-preset-random">Random resets</button>
-            <button type="button" id="loc-preset-oracle">Exact oracle</button>
-          </div>
-          <div class="fig-controls">
-            <div class="fig-control">
-              <label for="loc-fa">Non-improvable accepted: <output id="loc-fa-out" for="loc-fa">100%</output></label>
-              <p class="fig-hint">Share of the non-improvable states that the accept set lets in.</p>
-              <div class="slider-row">
-                <span>all</span>
-                <input type="range" id="loc-fa" min="0" max="100" value="0" step="1">
-                <span>none</span>
-              </div>
-            </div>
-            <div class="fig-control">
-              <label for="loc-recall">Recall $\gamma$: <output id="loc-recall-out" for="loc-recall">100%</output></label>
-              <p class="fig-hint">Share of the improvable states that the accept set contains.</p>
-              <div class="slider-row">
-                <span>5%</span>
-                <input type="range" id="loc-recall" min="5" max="100" value="100" step="1">
-                <span>100%</span>
-              </div>
-            </div>
-            <div class="fig-control">
-              <label for="loc-coverage">Coverage $p_\pi$: <output data-loc-coverage-out for="loc-coverage">10%</output></label>
-              <p class="fig-hint">Share of visited states that are improvable.</p>
-              <div class="slider-row">
-                <span>2%</span>
-                <input type="range" id="loc-coverage" data-loc-coverage min="2" max="50" value="10" step="1">
-                <span>50%</span>
-              </div>
-            </div>
-          </div>
-<dl class="fig-readouts two" aria-live="off">
-            <div><dt>False-discovery rate $\beta$</dt><dd id="loc-rd-beta">90%</dd><dd class="fig-hint">of the accept set is not improvable</dd></div>
-            <div><dt>Accept-set mass $p_\nu$</dt><dd id="loc-rd-pnu">100%</dd><dd class="fig-hint">of visited states are accepted</dd></div>
-          </dl>
           <div class="svg-scroll-wrap">
           <div class="svg-scroll">
             <svg class="concept-svg" id="localizer-fig" viewBox="0 0 760 482" role="img" aria-label="Top: visited states along a line, with a block of improvable states of height tau, the accept set, and the average advantage over the accept set. Bottom: the distribution of the advantage estimate under a fixed sample size, with the samples needed and the guaranteed improvement relative to the exact oracle."></svg>
           </div>
           </div>
-          <noscript><p>This figure is interactive and needs JavaScript.</p></noscript>
-          <figcaption id="localizer-caption"><span class="figure-number">The accept set.</span> The improvable states form a block of width $p_\pi$ and height $\tau$. The accept set has width $p_\nu$ and contains a fraction $\gamma$ of that block. The dashed rectangle spreads the advantage it contains evenly over it, and its height is the signal ${(1 - \beta)\tau}$. Estimate: the advantage estimate under a fixed sample size, where the shaded tail is the chance of the wrong sign. The two numbers beside the estimate follow the bounds of Theorem 1; the noise level is illustrative.</figcaption>
+          <noscript><p>This figure is animated and needs JavaScript.</p></noscript>
+          <figcaption id="localizer-caption"><span class="figure-number">The accept set.</span> It starts as every state (random resets), sheds the states that aren’t improvable, then misses some that are. Red is the chance the estimate gets the sign wrong. The noise level is illustrative.</figcaption>
         </figure>
 
         <p>When the advantage outside the improvable block is negligible, random resets and the exact oracle capture the same area, $\tau p_\pi$, and differ only in width: $1$ for random resets and $p_\pi$ for the oracle. The oracle’s signal is therefore $\tau$ where random resets see $\tau p_\pi$, which reduces the samples needed by a factor of $1/p_\pi^2$ and increases the improvement by a factor of $1/p_\pi$.</p>
@@ -204,7 +161,7 @@
           </div>
           </div>
           <noscript><p>This figure is animated and needs JavaScript.</p></noscript>
-          <figcaption id="cpi-caption"><span class="figure-number">Three iterations of conservative policy iteration, from random resets to the oracle.</span> In each iteration, reset samples (dots) land on visited states and rollouts from them give $\hat{Q}$; the policy is then mixed with the greedy policy $\hat{\pi}^+$ by a step size $\hat{\alpha}$ (bars). CPI-RR samples and updates every state with a small step, CPI-CARO with the exact oracle samples and updates only the improvable states with a step $1/p_\pi$ times larger, and an imperfect localizer lies in between. The staircase adds the improvement that Theorem 1 guarantees per iteration. The picture is schematic: coverage and localizer quality are held fixed across iterations, and it makes no claim about convergence.</figcaption>
+          <figcaption id="cpi-caption"><span class="figure-number">Three iterations, from random resets to the oracle.</span> Dots are reset samples; blue bars are the step the policy takes at each state. Schematic: coverage and localizer quality are held fixed.</figcaption>
         </figure>
 
         <div class="observation-box" role="note" aria-label="Theorem 1: sample complexity and per-iteration improvement">
@@ -260,27 +217,16 @@
           $$\frac{(1 - \beta)\,\gamma\,\tau^2\, p_\pi}{16 H R_{\max}},$$
         </div>
         <p>the exact-oracle rate attenuated by the precision ${1 - \beta}$ times the recall $\gamma$. CPI-CARO therefore improves on CPI-RR once ${(1 - \beta)\gamma \gtrsim p_\pi}$, and neither $\beta$ nor $p_\nu$ needs to be known to run the method.</p>
-        <p>To read this condition, draw a localizer as a rectangle, as wide as its recall and as tall as its precision, so that the improvement it guarantees per iteration is proportional to its area. Random resets are a localizer too: they accept every state, so their recall is $1$, and a share $p_\pi$ of what they accept is improvable, so their precision is $p_\pi$, which makes them a full-width strip of height $p_\pi$. The exact oracle fills the whole square, and a localizer improves on random resets when its rectangle covers more area than the strip.</p>
+        <p>To read this condition, picture a localizer as a rectangle, recall wide and precision tall: its area is the improvement it guarantees. Random resets accept everything, so they are a full-width strip only $p_\pi$ tall. The exact oracle fills the square. A localizer beats random resets when its rectangle covers more than the strip.</p>
 
         <figure class="paper-figure concept-figure interactive-figure" aria-labelledby="map-caption">
-          <div class="fig-controls single">
-            <div class="fig-control">
-              <label for="map-coverage">Coverage $p_\pi$: <output data-loc-coverage-out for="map-coverage">10%</output></label>
-              <p class="fig-hint">Share of visited states that are improvable.</p>
-              <div class="slider-row">
-                <span>2%</span>
-                <input type="range" id="map-coverage" data-loc-coverage min="2" max="50" value="10" step="1">
-                <span>50%</span>
-              </div>
-            </div>
-          </div>
           <div class="svg-scroll-wrap">
           <div class="svg-scroll">
             <svg class="concept-svg" id="localizer-map" viewBox="0 0 760 336" role="group" aria-label="A unit square with recall on the horizontal axis and precision on the vertical axis. A rectangle from the origin shows the current localizer, a full-width strip of height equal to the coverage shows random resets, and the whole square is the exact oracle. Bars compare the three areas."></svg>
           </div>
           </div>
-          <noscript><p>This figure is interactive and needs JavaScript.</p></noscript>
-          <figcaption id="map-caption"><span class="figure-number">Localizers as rectangles.</span> The blue rectangle is a localizer, with width $\gamma$ and height ${1 - \beta}$. As you scroll, it starts as random resets, grows to the exact oracle, and settles on an imperfect localizer. Drag its corner to set it yourself. The gray strip is random resets, and the square is the exact oracle. Guaranteed improvement per iteration is proportional to area, and the sample size depends on the height alone. Comparisons hold up to constant factors.</figcaption>
+          <noscript><p>This figure is animated and needs JavaScript.</p></noscript>
+          <figcaption id="map-caption"><span class="figure-number">Localizers as rectangles.</span> The localizer starts as random resets, grows into the exact oracle, then settles on an imperfect one. Comparisons hold up to constant factors.</figcaption>
         </figure>
 
         <p>When improvable states are rare, the strip is thin, and even a rough localizer covers more area than it.</p>

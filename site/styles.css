@@ -590,10 +590,6 @@ html[data-theme="dark"] .svg-scroll { --halo: #f6f7f8; }
 
 /* Localizer map on touch screens: vertical swipes scroll the page; the corner
    has a larger grab area. */
-.loc-hit { fill: transparent; cursor: grab; }
-@media (pointer: coarse) {
-  #localizer-map { touch-action: pan-y; }
-}
 
 /* Wide results tables on phones: the method column stays put while the
    benchmarks scroll, with shadows at the edge that can still scroll. */
@@ -680,20 +676,6 @@ html[data-theme="dark"] .svg-scroll { --halo: #f6f7f8; }
 .svg-bad-ink { font-size: 13px; font-weight: 600; fill: #9a4239; }
 
 /* Interactive localizer figures */
-.fig-controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px 30px; margin: 0 0 20px; align-items: end; }
-.fig-controls.single { grid-template-columns: minmax(0, 340px); }
-@media (max-width: 900px) { .fig-controls { grid-template-columns: 1fr; } }
-.fig-control label { display: block; font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
-.fig-control output { font-weight: 600; font-variant-numeric: tabular-nums; }
-.slider-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); }
-.slider-row input[type="range"] { width: 100%; margin: 0; accent-color: var(--blue); }
-.fig-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; font-size: 13.5px; color: var(--muted); }
-.fig-presets button {
-  font: inherit; font-weight: 550; color: var(--ink); background: transparent;
-  border: 1px solid var(--line-soft); border-radius: 6px; padding: 5px 12px; cursor: pointer;
-}
-.fig-presets button:hover { border-color: var(--muted); }
-.fig-presets button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .loc-window { fill: #285e8e; fill-opacity: 0.07; }
 .loc-area { fill: #d9a441; stroke: #9a6a12; stroke-width: 1; }
 .loc-area-missed { fill: #d9a441; fill-opacity: 0.16; stroke: #9a6a12; stroke-width: 1; stroke-dasharray: 3 3; }
@@ -714,9 +696,7 @@ html[data-theme="dark"] .svg-scroll { --halo: #f6f7f8; }
 .loc-boundary { fill: none; stroke: #285e8e; stroke-width: 1.8; }
 .loc-contour { fill: none; stroke: #868e96; stroke-width: 1; stroke-dasharray: 2 3; }
 .loc-ref-point { fill: #495057; }
-.loc-handle { fill: #d9a441; stroke: #7a520a; stroke-width: 1.6; cursor: grab; }
-.loc-handle:focus-visible { outline: none; stroke: #285e8e; stroke-width: 3; }
-#localizer-map { touch-action: none; }
+.loc-handle { fill: #285e8e; stroke: #ffffff; stroke-width: 1.5; }
 .svg-loc-label { font-size: 12.5px; fill: #3b434c; }
 .svg-loc-value { font-size: 15px; font-weight: 650; fill: var(--ink); font-variant-numeric: tabular-nums; }
 .svg-loc-blue { font-size: 12px; font-weight: 600; fill: #285e8e; }
@@ -725,20 +705,11 @@ html[data-theme="dark"] .svg-scroll { --halo: #f6f7f8; }
   #localizer-fig, #localizer-map { min-width: 0; }
   .interactive-figure .svg-scroll-wrap::after { content: none; }
 }
-.fig-readouts { display: grid; grid-template-columns: repeat(4, 1fr); justify-content: space-between; gap: 10px 22px; margin: 0 0 20px; padding: 12px 0; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
-.fig-readouts div { margin: 0; }
-.fig-readouts dt { font-size: 12.5px; color: var(--muted); margin: 0 0 2px; }
-.fig-readouts dd { margin: 0; font-size: 15px; font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
-@media (max-width: 900px) { .fig-readouts { grid-template-columns: repeat(2, 1fr); } }
-.fig-hint { font-size: 12px; line-height: 1.4; color: var(--muted); margin: 0 0 7px; font-weight: 400; }
-.fig-control label { margin-bottom: 2px; }
-.fig-readouts dd.fig-hint { font-size: 12px; font-weight: 400; color: var(--muted); margin: 2px 0 0; }
 .svg-loc-math { font-size: 13px; font-style: italic; fill: #3b434c; }
 .svg-loc-math-blue { font-size: 13px; font-style: italic; font-weight: 600; fill: #285e8e; }
 .loc-dim { fill: none; stroke: #7d8791; stroke-width: 1; }
 
 /* Trajectory figure */
-.fig-presets button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
 .traj-thought { fill: #ffffff; stroke: #3b434c; stroke-width: 1.25; }
 .traj-thought.kept { fill: #eef3f8; stroke: #285e8e; }
 .traj-thought.error { fill: #faf0ef; stroke: #b0554c; }
@@ -796,7 +767,6 @@ html[data-theme="dark"] .svg-scroll { --halo: #f6f7f8; }
 .loc-bar-bg { fill: #e9ecef; }
 .loc-bar-own { fill: #285e8e; }
 .loc-bar-random { fill: #868e96; }
-.fig-readouts.two { grid-template-columns: repeat(2, 1fr); max-width: 560px; }
 
 /* CPI loop figure */
 .cpi-sym { font-size: 21px; font-style: italic; fill: var(--ink); }
@@ -838,21 +808,19 @@ html[data-theme="dark"] .svg-scroll { --halo: #f6f7f8; }
 .cpi-stair-label.mid { fill: #3f7fb0; }
 .cpi-stair-label.caro { fill: #285e8e; }
 
-/* Scroll-driven figures: picture first, optional controls after it */
+/* Scroll-driven figures */
 .interactive-figure { display: flex; flex-direction: column; }
 .interactive-figure > .svg-scroll-wrap { order: 1; }
-.interactive-figure > .traj-panel { order: 2; }
-.interactive-figure > .fig-readouts { order: 2; margin-top: 16px; }
-.interactive-figure > .fig-presets { order: 3; margin-top: 4px; }
-.interactive-figure > .fig-controls { order: 4; }
 .interactive-figure > noscript { order: 5; }
 .interactive-figure > figcaption { order: 6; }
 .traj-stages { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 8px; font-size: 13px; color: var(--muted); }
 .traj-stages span[data-traj-stage] { padding-bottom: 2px; border-bottom: 2px solid transparent; transition: color 0.2s ease, border-color 0.2s ease; }
 .traj-stages span[data-traj-stage].on { color: var(--ink); font-weight: 600; border-bottom-color: #285e8e; }
-.traj-stages .swatch-accept { margin-right: -6px; }
 .traj-band { transition: none; }
 .traj-stages { font-size: 12.5px; gap: 4px 11px; }
+.interactive-figure > .traj-stages { order: 0; margin: 0 0 12px; }
+.traj-count { margin-left: auto; color: var(--ink); font-variant-numeric: tabular-nums; }
+.traj-count output { font-weight: 650; }
 .cpi-arc.loop { stroke: #212529; stroke-width: 2.2; }
 
 /* Tree of trajectories */
@@ -862,6 +830,3 @@ html[data-theme="dark"] .svg-scroll { --halo: #f6f7f8; }
 .tree-leaf.ok { fill: #3f8a5a; }
 .tree-leaf.bad { fill: #b0554c; }
 
-/* Slider above the tree */
-.interactive-figure > .fig-controls.traj-header { order: 0; margin: 0 0 14px; }
-.fig-controls.single.traj-header { grid-template-columns: minmax(0, 420px); }

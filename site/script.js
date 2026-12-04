@@ -175,10 +175,8 @@
       for (const key in attrs) node.setAttribute(key, attrs[key]);
     };
     const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const narrow = window.matchMedia('(max-width: 680px)');
 
-    const MAX_MISS = 0.95;
     const state = { fa: 1, miss: 0, p: 0.1 };
     const derive = () => {
       const recall = 1 - state.miss;
@@ -200,37 +198,6 @@
       return `${x.toFixed(1)}×`;
     };
 
-    const faInput = document.getElementById('loc-fa');
-    const recallInput = document.getElementById('loc-recall');
-    const coverageInputs = Array.from(document.querySelectorAll('[data-loc-coverage]'));
-    const outputs = {
-      fa: document.getElementById('loc-fa-out'),
-      recall: document.getElementById('loc-recall-out'),
-      beta: document.getElementById('loc-rd-beta'),
-      gamma: document.getElementById('loc-rd-gamma'),
-      pnu: document.getElementById('loc-rd-pnu'),
-      signal: document.getElementById('loc-rd-signal'),
-      area: document.getElementById('loc-rd-area'),
-      coverage: Array.from(document.querySelectorAll('[data-loc-coverage-out]'))
-    };
-    const syncControls = () => {
-      const accepted = Math.round(state.fa * 100);
-      const recallPct = Math.round((1 - state.miss) * 100);
-      const coverage = Math.round(state.p * 100);
-      if (faInput) faInput.value = String(100 - accepted);
-      if (recallInput) recallInput.value = String(recallPct);
-      coverageInputs.forEach((input) => { input.value = String(coverage); });
-      if (outputs.fa) outputs.fa.textContent = `${accepted}%`;
-      if (outputs.recall) outputs.recall.textContent = `${recallPct}%`;
-      outputs.coverage.forEach((node) => { node.textContent = `${coverage}%`; });
-      const { recall, width, precision } = derive();
-      if (outputs.beta) outputs.beta.textContent = percent(1 - precision);
-      if (outputs.gamma) outputs.gamma.textContent = percent(recall);
-      if (outputs.pnu) outputs.pnu.textContent = percent(width);
-      if (outputs.signal) outputs.signal.textContent = precision.toFixed(2);
-      if (outputs.area) outputs.area.textContent = percent(recall);
-    };
-
     /* ---------------- Figure 1: the accept set ---------------- */
     let strip = null;
     const buildStrip = () => {
@@ -250,8 +217,7 @@
 
       // The line of visited states.
       make('text', { class: 'svg-row-title', x: 0, y: 16 }, locFig, 'Where the advantage is');
-      make('text', { class: 'svg-row-sub', x: 0, y: 34 }, locFig,
-        small ? 'Visited states, by on-policy probability.' : 'Visited states, laid out by on-policy probability. Height: advantage of the best action.');
+      make('text', { class: 'svg-row-sub', x: 0, y: 34 }, locFig, 'Visited states. Height: the most there is to gain.');
       const top = L.base - L.ht;
       const windowBand = make('rect', { class: 'loc-window', y: top - 16, height: L.ht + 22 }, locFig);
       const missed = make('rect', { class: 'loc-area-missed', y: top, height: L.ht }, locFig);
@@ -386,12 +352,7 @@
         class: 'svg-loc-label', 'text-anchor': 'middle',
         transform: `translate(${G.ox - 30} ${G.oy - G.size / 2}) rotate(-90)`
       }, mapFig, 'precision 1 − β');
-      // A larger, invisible grab area so the corner is easy to take with a thumb.
-      const hit = make('circle', { class: 'loc-hit', r: 24 }, mapFig);
-      const handle = make('circle', {
-        class: 'loc-handle', r: 8, tabindex: 0, role: 'img',
-        'aria-label': 'Corner of the current localizer. Drag, or use the arrow keys, to change its precision and recall.'
-      }, mapFig);
+      const handle = make('circle', { class: 'loc-handle', r: 4.5 }, mapFig);
 
       // Areas compared as bars.
       const BAR_X = G.tx + 118;
@@ -421,7 +382,6 @@
         set(randomLabel, { y: py(p) - 6 });
         set(ownRect, { y: py(precision), width: recall * G.size, height: precision * G.size });
         set(handle, { cx: px(recall).toFixed(1), cy: py(precision).toFixed(1) });
-        set(hit, { cx: px(recall).toFixed(1), cy: py(precision).toFixed(1) });
         ownBar.fill.setAttribute('width', (BAR_W * product).toFixed(1));
         ownBar.value.textContent = percent(product);
         randomBar.fill.setAttribute('width', (BAR_W * p).toFixed(1));
@@ -437,86 +397,13 @@
           : ratio > 1 ? 'so more guaranteed improvement per iteration.' : 'so less guaranteed improvement per iteration.';
         samplesLine.textContent = `Samples needed: ${times(1 / (precision * precision))} the exact oracle (set by the height).`;
       };
-
-      // Dragging the corner picks a localizer by its precision and recall.
-      const pick = (recall, precision) => {
-        const p = state.p;
-        const r = clamp(recall, 1 - MAX_MISS, 1);
-        const q = clamp(precision, (p * r) / (p * r + 1 - p), 1);
-        state.miss = 1 - r;
-        state.fa = clamp((p * r * (1 - q)) / q / (1 - p), 0, 1);
-        userActed();
-      };
-      const toLocal = (event) => {
-        const box = mapFig.getBoundingClientRect();
-        const scale = G.vbW / box.width;
-        return [(event.clientX - box.left) * scale, (event.clientY - box.top) * scale];
-      };
-      let dragging = false;
-      // On touch screens a swipe that starts away from the corner scrolls the
-      // page; a drag from the corner moves it, and a tap sets it.
-      const coarse = window.matchMedia('(pointer: coarse)').matches;
-      const inSquare = (x, y) => !(x < G.ox - 12 || x > G.ox + G.size + 12 || y > G.oy + 12 || y < G.oy - G.size - 12);
-      const nearCorner = (x, y) => Math.hypot(x - Number(handle.getAttribute('cx')), y - Number(handle.getAttribute('cy'))) < 34;
-      mapFig.addEventListener('touchstart', (event) => {
-        const t = event.touches[0];
-        if (!t) return;
-        const [x, y] = toLocal(t);
-        if (nearCorner(x, y)) event.preventDefault();
-      }, { passive: false });
-      mapFig.addEventListener('click', (event) => {
-        if (!coarse) return;
-        const [x, y] = toLocal(event);
-        if (inSquare(x, y)) pick((x - G.ox) / G.size, (G.oy - y) / G.size);
-      });
-      mapFig.addEventListener('pointerdown', (event) => {
-        const [x, y] = toLocal(event);
-        if (!inSquare(x, y)) return;
-        if (coarse && event.pointerType !== 'mouse' && !nearCorner(x, y)) return;
-        dragging = true;
-        mapFig.setPointerCapture?.(event.pointerId);
-        pick((x - G.ox) / G.size, (G.oy - y) / G.size);
-        event.preventDefault();
-      });
-      mapFig.addEventListener('pointermove', (event) => {
-        if (!dragging) return;
-        const [x, y] = toLocal(event);
-        pick((x - G.ox) / G.size, (G.oy - y) / G.size);
-      });
-      ['pointerup', 'pointercancel'].forEach((type) => mapFig.addEventListener(type, () => { dragging = false; }));
-      handle.addEventListener('keydown', (event) => {
-        const { recall, precision } = derive();
-        const step = event.shiftKey ? 0.1 : 0.02;
-        const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
-        const move = moves[event.key];
-        if (!move) return;
-        event.preventDefault();
-        pick(recall + move[0], precision + move[1]);
-      });
     };
 
-    /* ---------------- Shared drawing and controls ---------------- */
+    /* ---------------- Shared drawing ---------------- */
     const draw = () => {
-      syncControls();
       if (strip) strip();
       if (map) map();
     };
-    let interacted = false;
-    const stopSweep = () => {};
-    function userActed() {
-      interacted = true;
-      stopSweep();
-      draw();
-    }
-    faInput?.addEventListener('input', () => { state.fa = 1 - Number(faInput.value) / 100; userActed(); });
-    recallInput?.addEventListener('input', () => { state.miss = 1 - Number(recallInput.value) / 100; userActed(); });
-    coverageInputs.forEach((input) => input.addEventListener('input', () => {
-      state.p = Number(input.value) / 100;
-      userActed();
-    }));
-    document.getElementById('loc-preset-random')?.addEventListener('click', () => { state.fa = 1; state.miss = 0; userActed(); });
-    document.getElementById('loc-preset-oracle')?.addEventListener('click', () => { state.fa = 0; state.miss = 0; userActed(); });
-
     const build = () => {
       buildStrip();
       buildMap();
@@ -525,9 +412,8 @@
     build();
     narrow.addEventListener?.('change', build);
 
-    // Until the reader touches a control, scrolling drives both figures, and
-    // scrolling back up rewinds them. They share one state, so whichever
-    // figure is on screen owns it.
+    // Scrolling drives both figures, and scrolling back up rewinds them. They
+    // share one state, so whichever figure is on screen owns it.
     const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2);
     const onScreen = (node) => {
       if (!node) return false;
@@ -540,7 +426,7 @@
     // improvable ones.
     if (locFig) {
       drivers.strip = scrollDriven(locFig, (progress) => {
-        if (interacted || owner !== 'strip') return;
+        if (owner !== 'strip') return;
         state.fa = 1 - 0.9 * ease(clamp(progress / 0.62, 0, 1));
         state.miss = 0.35 * ease(clamp((progress - 0.62) / 0.38, 0, 1));
         draw();
@@ -550,7 +436,7 @@
     // exact oracle's square, then settle on an imperfect localizer.
     if (mapFig) {
       drivers.map = scrollDriven(mapFig, (progress) => {
-        if (interacted || owner !== 'map') return;
+        if (owner !== 'map') return;
         const up = ease(clamp(progress / 0.5, 0, 1));
         const down = ease(clamp((progress - 0.58) / 0.42, 0, 1));
         const precision = state.p + (1 - state.p) * up - 0.35 * down;
@@ -648,10 +534,9 @@
     const legs = resets.map((r) => [route(r[0], r[1]), route(r[1], r[2])]);
     const ease = (u) => u * u * u * (u * (6 * u - 15) + 10);
     const unit = (x) => Math.max(0, Math.min(1, x));
-    const qualityInput = document.getElementById('traj-quality');
     const countText = document.getElementById('traj-count');
+    const stageNodes = Array.from(document.querySelectorAll('[data-traj-stage]'));
     let quality = 0;
-    let interacted = false;
     const narrow = window.matchMedia('(max-width: 680px)');
     let render = () => {};
 
@@ -775,23 +660,18 @@
         });
         const text = `${onTarget} of ${resets.length}`;
         if (countText && countText.textContent !== text) countText.textContent = text;
-        if (qualityInput && !interacted) qualityInput.value = (quality * 100).toFixed(1);
+        const stage = quality < 0.25 ? 0 : quality < 0.75 ? 1 : 2;
+        stageNodes.forEach((node) => node.classList.toggle('on', Number(node.dataset.trajStage) === stage));
       };
       render();
     };
 
     build();
-    // Scrolling moves the slider until the reader takes hold of it.
+    // Scrolling moves the resets from random, through a localizer, to the oracle.
     const driver = scrollDriven(trajFig, (value) => {
-      if (interacted) return;
       quality = unit((value - 0.04) / 0.92);
       render();
     }, 4.2);
-    qualityInput?.addEventListener('input', () => {
-      interacted = true;
-      quality = Number(qualityInput.value) / 100;
-      render();
-    });
     narrow.addEventListener?.('change', () => {
       build();
       driver.refresh();
